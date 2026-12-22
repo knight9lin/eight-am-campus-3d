@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>8AM Campus 3D · 从高三到大学 — 120fps 3D Chinese Student AI Survival Sandbox</title>
+  <meta name="description" content="120fps Three.js 3D Chinese campus sandbox: survive Act I Senior High (05:30 AM bell, Head Teacher Death Stare, 23:30 no-bathroom blackout) then graduate into Act II University (Shared Bike, ¥300 budget, adaptive UCB1 AI Nemesis)." />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- Fullscreen 120fps Three.js 3D WebGL Canvas -->
+  <canvas id="sceneCanvas"></canvas>
+
+  <!-- Screen Flash & 3D-Projected Floating Combat Text Layer -->
+  <div id="screenFlash" class="screen-flash"></div>
+  <div id="floaterLayer" class="floater-layer" aria-hidden="true"></div>
+
+  <!-- Floating HUD Overlay (pointer-events only on interactive cards/buttons) -->
+  <div class="hud-root">
+    <!-- Top-Left: Brand, Act Badge, 120fps Readout & 3 Survival Bars -->
+    <section class="hud-tl">
+      <div class="glass-card brand-card">
+        <div class="brand-row">
+          <span class="stamp">早八3D</span>
+          <div>
+            <div class="brand-title">8AM CAMPUS <span>3D</span></div>
+            <div class="brand-tags">
+              <span class="act-pill" id="actBadge">ACT I · 高三 SENIOR HIGH</span>
+              <span class="fps-pill mono" id="fpsBadge">120 FPS</span>
+            </div>
+          </div>
+        </div>
+        <div class="bars-grid">
+          <div class="stat-row" id="walletRow">
+            <div class="stat-head"><span>WALLET 生活费</span><strong class="mono" id="walletVal">$42.00</strong></div>
+            <div class="bar"><div class="bar-fill fill-mint" id="walletBar" style="width:84%"></div></div>
+          </div>
+          <div class="stat-row" id="energyRow">
+            <div class="stat-head"><span>ENERGY 精力</span><strong class="mono" id="energyVal">88%</strong></div>
+            <div class="bar"><div class="bar-fill fill-gold" id="energyBar" style="width:88%"></div></div>
+          </div>
+          <div class="stat-row" id="sanityRow">
+            <div class="stat-head"><span>SANITY 心态</span><strong class="mono" id="sanityVal">86%</strong></div>
+            <div class="bar"><div class="bar-fill fill-violet" id="sanityBar" style="width:86%"></div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Top-Center: Dynamic 05:30->23:30 Clock, Paper Progress & Slim Live Ticker -->
+    <section class="hud-tc">
+      <div class="glass-card clock-card" id="clockCard">
+        <div class="clock-top">
+          <span class="day-tag" id="dayLabel">DAY 1/5 · 05:30 BELL</span>
+          <strong class="mono clock-num" id="clockVal">05:30</strong>
+          <span class="score-chip mono" id="scoreChip">SCORE 0 · 🔥0×</span>
+        </div>
+        <div class="paper-bar-wrap">
+          <div class="paper-bar-fill" id="paperBarFill" style="width:0%"></div>
+          <span class="paper-bar-text mono" id="paperBarText">📄 ACT I · Gaokao Math Mock #12: 0%</span>
+        </div>
+      </div>
+      <div id="toastBar" class="ticker-pill hidden"></div>
+    </section>
+
+    <!-- Top-Right: Adaptive UCB1 AI Nemesis Brain + Live RL Sparkline + 6 Free LLM APIs -->
+    <aside class="hud-tr">
+      <div class="glass-card ai-card" id="aiCard">
+        <div class="ai-head">
+          <div>
+            <div class="eyebrow">ONLINE UCB1 AI NEMESIS</div>
+            <div class="ai-title-row">
+              <strong>Live RL Director</strong>
+              <span class="nemesis-pill" id="nemesisLvBadge">LV.1</span>
+              <span class="pulls-pill mono" id="aiPullsBadge">0 pulls</span>
+            </div>
+          </div>
+          <button id="toggleAiBtn" class="icon-btn" type="button" title="Collapse/Expand AI Panel">−</button>
+        </div>
+
+        <div id="aiBody" class="ai-body">
+          <div class="weakness-box">
+            <div class="weak-top">
+              <span>DETECTED WEAKNESS</span>
+              <button id="resetMemBtn" class="micro-link" type="button">Reset Memory</button>
+            </div>
+            <div class="weak-val" id="weaknessVal">Calibrating Habits…</div>
+            <div class="weak-reason" id="aiReasonVal">Observing your 05:30 sprint, parries &amp; budget habits…</div>
+          </div>
+
+          <div class="spark-box">
+            <div class="spark-head">
+              <span>Q-VALUE CURVE</span>
+              <span class="spark-legend">
+                <i style="background:#ff3b5c"></i>99+
+                <i style="background:#ffb800"></i>Boba
+                <i style="background:#fb923c"></i>Stare
+                <i style="background:#a78bfa"></i>Quiz
+              </span>
+            </div>
+            <svg id="aiSparkline" class="spark-svg" viewBox="0 0 300 54" preserveAspectRatio="none"></svg>
+            <div class="spark-formula">
+              <span>UCB1 = 0.54·Q + 0.46·Ctx + c√(lnN/n)</span>
+              <span id="ucbReadout">UCB: 0.50</span>
+            </div>
+          </div>
+
+          <div id="armsList" class="arms-list"></div>
+
+          <details class="llm-drawer">
+            <summary>🧠 Free Live LLM Co-Director (6 APIs)</summary>
+            <div class="llm-form">
+              <select id="llmProvider">
+                <option value="gemini">Gemini (Google AI Studio · Free)</option>
+                <option value="groq">Groq (Llama 3.3 70B · Free)</option>
+                <option value="cerebras">Cerebras (Llama 3.1 8B · Free)</option>
+                <option value="mistral">Mistral (Small · Free)</option>
+                <option value="openrouter">OpenRouter (Free Models)</option>
+                <option value="ollama">Ollama (Local · Zero Key)</option>
+              </select>
+              <input id="llmModel" type="text" value="gemini-2.5-flash" placeholder="Model ID" />
+              <input id="llmKey" type="password" placeholder="Paste free AI Studio key (browser memory only)" />
+              <button id="llmTwistBtn" class="btn btn-mint btn-sm" type="button">⚡ Generate Live AI Dilemma Card</button>
+              <div id="llmStatus" class="llm-status"></div>
+            </div>
+          </details>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Bottom-Left: Live 2D Campus Mini-Radar -->
+    <section class="hud-bl">
+      <div class="glass-card radar-card">
+        <canvas id="radarCanvas" width="136" height="136"></canvas>
+        <div class="radar-label" id="zoneLabel">Dorm 402 · 宿舍楼</div>
+      </div>
+    </section>
+
+    <!-- Bottom-Center: Tactile Arcade Action Bar & Mode Switcher -->
+    <section class="hud-bc">
+      <div class="glass-card dock-card">
+        <div class="dock-modes">
+          <button class="mode-btn active" data-mode="survival" type="button">Story: HS→College</button>
+          <button class="mode-btn" data-mode="daily" type="button">Daily Seed</button>
+          <button class="mode-btn" data-mode="chaos" type="button">90s Crunch</button>
+          <button id="camBtn" class="btn btn-ghost btn-sm" type="button">[V] Cam: 45° 3D</button>
+          <button id="muteBtn" class="btn btn-ghost btn-sm" type="button">SFX: On</button>
+          <button id="restartBtn" class="btn btn-primary btn-sm" type="button">New Run</button>
+        </div>
+        <div class="dock-actions">
+          <button id="bikeBtn" class="btn btn-gold" type="button">[B] Mount Bike</button>
+          <button id="dashBtn" class="btn btn-gold" type="button">[SHIFT] Dash</button>
+          <button id="shieldBtn" class="btn btn-cyan" type="button">[SPACE] Parry</button>
+          <button id="jumpBtn" class="btn btn-ghost" type="button">[J] Jump</button>
+          <button id="zoneActionBtn" class="btn btn-mint" type="button">[E] Bunk Nap</button>
+          <button id="altActionBtn" class="btn btn-ghost" type="button">[R] $2.50 Noodles</button>
+          <button id="swatBtn" class="btn btn-ghost" type="button">[F] Mute (0)</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- 1. Start Poster Overlay -->
+  <div id="startOverlay" class="overlay">
+    <div class="modal-card modal-start">
+      <div class="poster-top">
+        <span class="pill pill-red">LARPATHON 2026 · 120FPS 3D CAMPUS SANDBOX</span>
+        <span class="cn-ribbon">高三五点半 → 录取通知书 → 大学早八</span>
+      </div>
+      <h1>From <span>05:30 AM High School</span> to University Finals</h1>
+      <p class="modal-desc">
+        <strong>Act I (高三 Senior High):</strong> Wake at 05:30 AM in your blue-white uniform, dodge the <strong>Head Teacher's Death Stare</strong>, survive the <strong>23:30 Lights-Out Flashlight Check (No Bathroom Allowed!)</strong>, and clear your Gaokao mocks.
+        <br /><strong>Act II (大学 University):</strong> Receive your Admission Letter, swap into streetwear + <strong>Yellow Shared Bike</strong>, beat 8AM QR roll-calls, and survive finals on <strong>¥300 ($42)</strong> against a <strong>UCB1 AI Nemesis</strong>.
+      </p>
+      <div class="how-grid">
+        <div class="how-item">
+          <strong>1. Explore 6 3D Landmarks</strong>
+          <span>Move with <code>WASD</code>. Press <code>B</code> for Shared Bike, <code>SHIFT</code> Turbo Dash, <code>J</code> Jump, <code>V</code> Toggle 3D Cam!</span>
+        </div>
+        <div class="how-item">
+          <strong>2. Survive Stare &amp; 23:30 Check</strong>
+          <span>Time <code>SPACE</code> to Perfect-Parry 3D WeChat 99+ bombs (+8% paper). At 23:30, make real stealth choices under Dorm Aunty’s flashlight!</span>
+        </div>
+        <div class="how-item">
+          <strong>3. Adaptive RL + 6 Free LLMs</strong>
+          <span>Online UCB1 AI learns your habits across runs—plus plug in free Gemini, Groq, Cerebras, Mistral, OpenRouter, or Ollama for live AI dilemmas!</span>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button id="playNowBtn" class="btn btn-primary btn-lg" type="button">▶ Wake Up at 05:30 AM — Start Act I (高三)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. Admission Letter Act I -> Act II Cinematic Transition Overlay -->
+  <div id="chapterOverlay" class="overlay hidden">
+    <div class="modal-card modal-admission">
+      <div class="poster-top">
+        <span class="pill pill-gold">🎓 ACT I CLEARED · ADMISSION LETTER</span>
+        <span class="cn-ribbon" id="chapCn">录取通知书 · 大学篇开启</span>
+      </div>
+      <h2 id="chapTitle">GAOKAO CLEARED! WELCOME TO UNIVERSITY!</h2>
+      <p class="modal-desc" id="chapDesc"></p>
+      <ul class="perk-list" id="chapPerks"></ul>
+      <div class="modal-actions">
+        <button id="enterCollegeBtn" class="btn btn-mint btn-lg" type="button">🚲 Mount Shared Bike — Enter Act II (University)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. Persona-Style Interactive Decision Card Overlay (Supports 2 & 3 Choices + Live LLM!) -->
+  <div id="dilemmaOverlay" class="overlay hidden">
+    <div class="modal-card modal-dilemma">
+      <div class="poster-top">
+        <span class="pill pill-gold" id="dilemmaBadge">REAL-LIFE DECISION</span>
+        <span class="cn-ribbon" id="dilemmaCn">23:30 查寝手电</span>
+      </div>
+      <h2 id="dilemmaTitle">Campus Choice</h2>
+      <p class="modal-desc" id="dilemmaPrompt"></p>
+      <div class="dilemma-options" id="dilemmaOptions"></div>
+    </div>
+  </div>
+
+  <!-- 4. Post-Run AI Behavioral Coping Debrief Overlay -->
+  <div id="endOverlay" class="overlay hidden">
+    <div class="modal-card modal-end">
+      <div class="poster-top">
+        <span class="pill pill-red" id="endPill">RUN COMPLETE</span>
+        <span class="cn-ribbon" id="endNemesisTag">AI NEMESIS SAVED</span>
+      </div>
+      <h2 id="endTitle">Campus Result</h2>
+      <p class="modal-desc" id="endReason"></p>
+      <div class="debrief-box">
+        <div class="debrief-head">
+          <span>AI BEHAVIORAL COPING DEBRIEF</span>
+          <strong id="archetypeBadge">—</strong>
+        </div>
+        <ul id="debriefList"></ul>
+      </div>
+      <div class="modal-actions">
+        <button id="playAgainBtn" class="btn btn-primary btn-lg" type="button">🔥 Ok, One More Try! (AI Remembers)</button>
+        <button id="tryChaosBtn" class="btn btn-ghost btn-lg" type="button">Try 90s All-Nighter</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./src/app.js"></script>
+</body>
+</html>
