@@ -341,8 +341,115 @@ html, body {
   bottom: 12px;
   left: 50%;
   transform: translateX(-50%);
-  max-width: calc(100vw - 330px);
+  max-width: calc(100vw - 680px);
 }
+
+/* Bottom-Right Authentic WeChat Family / Teacher / Campus PA Pressure Bombardment Stack! */
+.hud-br {
+  position: absolute;
+  bottom: 12px;
+  right: 14px;
+  width: 318px;
+  pointer-events: none;
+  z-index: 14;
+}
+.family-stack {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 8px;
+}
+.wechat-card {
+  pointer-events: auto;
+  background: rgba(248, 250, 252, 0.96);
+  color: #0f172a;
+  border: 2px solid #cbd5e1;
+  border-left: 5px solid #07c160;
+  border-radius: 12px;
+  padding: 9px 11px;
+  box-shadow: 0 10px 26px rgba(5, 8, 18, 0.55), 3px 3px 0 rgba(5, 8, 18, 0.85);
+  animation: wcSlideIn 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.wechat-card.ch-teacher { border-left-color: #7c3aed; background: rgba(245, 243, 255, 0.97); }
+.wechat-card.ch-family { border-left-color: #059669; background: rgba(236, 253, 245, 0.97); }
+.wechat-card.ch-pa { border-left-color: #dc2626; background: rgba(254, 242, 242, 0.97); }
+
+@keyframes wcSlideIn {
+  from { opacity: 0; transform: translateX(26px) scale(0.96); }
+  to { opacity: 1; transform: translateX(0) scale(1); }
+}
+.wc-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 5px;
+}
+.wc-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  display: grid;
+  place-items: center;
+  font-size: 14px;
+  color: #fff;
+  flex-shrink: 0;
+  position: relative;
+}
+.wc-unread {
+  position: absolute;
+  top: -5px;
+  right: -6px;
+  background: #ef4444;
+  color: #fff;
+  font-size: 9px;
+  font-weight: 900;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 3px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  border: 1.5px solid #fff;
+}
+.wc-meta { flex: 1; min-width: 0; }
+.wc-sender { font-size: 12px; font-weight: 900; color: #0f172a; line-height: 1.15; }
+.wc-group { font-size: 9.5px; font-weight: 700; color: #64748b; }
+.wc-time { font-size: 10px; font-weight: 700; color: #94a3b8; }
+.wc-cn { font-size: 12.5px; font-weight: 800; color: #1e293b; line-height: 1.38; }
+.wc-en { font-size: 10.5px; color: #475569; margin-top: 2px; line-height: 1.3; }
+.wc-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  padding-top: 5px;
+  border-top: 1px solid rgba(15, 23, 42, 0.10);
+}
+.wc-cost { font-size: 9.5px; font-weight: 900; color: #dc2626; }
+.wc-reply-btn {
+  border: 1.5px solid #059669;
+  background: #07c160;
+  color: #ffffff;
+  font-size: 10.5px;
+  font-weight: 900;
+  padding: 3px 9px;
+  border-radius: 6px;
+  cursor: pointer;
+  box-shadow: 1.5px 1.5px 0 rgba(0, 0, 0, 0.35);
+}
+.wc-reply-btn:hover { filter: brightness(1.08); }
+
+.fatigue-vignette {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 5;
+  opacity: 0;
+  box-shadow: inset 0 0 110px rgba(220, 38, 38, 0.55);
+  transition: opacity 0.35s ease;
+}
+.fatigue-vignette.level-2 { opacity: 0.45; }
+.fatigue-vignette.level-3 { opacity: 0.85; }
 .dock-card { padding: 7px 11px; display: flex; flex-direction: column; gap: 6px; align-items: center; }
 .dock-modes, .dock-actions { display: flex; gap: 5px; flex-wrap: wrap; justify-content: center; align-items: center; }
 

@@ -133,6 +133,10 @@ class SoundEngine {
           [329.63, 0.0, 0.9], [293.66, 0.65, 0.9], [246.94, 1.3, 1.0], [220.0, 2.0, 1.4],
         ].forEach(([f, d, dur]) => this.tone(f, dur, 'sine', 0.055, d));
         break;
+      case 'wechat': // Crisp authentic WeChat message notification double-ping!
+        this.tone(880, 0.075, 'sine', 0.085, 0);
+        this.tone(1174.66, 0.13, 'triangle', 0.09, 0.07);
+        break;
       default:
         break;
     }

@@ -6,6 +6,7 @@ import { FREE_LLM_PROVIDERS, generateLiveLlmDilemma } from './llmDirector.js';
 import { loadNemesisMemory, saveNemesisMemory, clearNemesisMemory } from './aiDirector.js';
 import { CinematicDirector } from './cinematics.js';
 import { InteractiveTutorial, getRecommendedObjective } from './tutorial.js';
+import { FamilyMessageSystem } from './familyMessages.js';
 
 const STORAGE_KEY = 'gaokao_0530_best_v2';
 
@@ -106,12 +107,16 @@ const els = {
   cineSubEn: document.getElementById('cineSubEn'),
   cineSubCn: document.getElementById('cineSubCn'),
   cineProgressFill: document.getElementById('cineProgressFill'),
+  familyStack: document.getElementById('familyStack'),
+  fatigueVignette: document.getElementById('fatigueVignette'),
 };
 
 const radarCtx = els.radarCanvas.getContext('2d');
 const scene3d = new CampusScene3D(els.sceneCanvas);
 const cinematic = new CinematicDirector();
 const tutorial = new InteractiveTutorial();
+const familyMsgs = new FamilyMessageSystem();
+let lastFamilySig = '';
 
 let currentMode = 'survival';
 let game = new EightAmCampusGame(currentMode, null, loadNemesisMemory());
@@ -221,6 +226,10 @@ function startRun(modeId = currentMode, autoStart = true, seed = null, withIntro
   syncCinemaOverlay(null);
   game = new EightAmCampusGame(modeId, seed, loadNemesisMemory());
   tutorial.active = false;
+  familyMsgs.reset();
+  lastFamilySig = '';
+  els.familyStack.innerHTML = '';
+  els.fatigueVignette.className = 'fatigue-vignette';
   started = withIntro ? false : autoStart;
   endShown = false;
   endOutcomeHandled = false;
@@ -539,7 +548,47 @@ function syncHud() {
   }).join('');
 
   drawMiniRadar();
+  renderFamilyStack();
   syncOverlays();
+}
+
+function renderFamilyStack() {
+  const stack = (started && !cinematic.active && !game.activeDilemma) ? familyMsgs.stack : [];
+  const sig = stack.map(m => m.uid).join(',');
+  els.fatigueVignette.className = stack.length >= 3
+    ? 'fatigue-vignette level-3'
+    : stack.length === 2 ? 'fatigue-vignette level-2' : 'fatigue-vignette';
+  if (sig === lastFamilySig) return;
+  lastFamilySig = sig;
+  if (!stack.length) {
+    els.familyStack.innerHTML = '';
+    return;
+  }
+  els.familyStack.innerHTML = stack.map((m, i) => `
+    <div class="wechat-card ch-${esc(m.channel)}">
+      <div class="wc-top">
+        <div class="wc-avatar" style="background:${esc(m.avatarBg)}">${m.avatar}<span class="wc-unread">${m.unread}</span></div>
+        <div class="wc-meta">
+          <div class="wc-sender">${esc(m.sender)}</div>
+          <div class="wc-group">${esc(m.group)}</div>
+        </div>
+        <span class="wc-time mono">${esc(m.clock)}</span>
+      </div>
+      <div class="wc-cn">「${esc(m.cn)}」</div>
+      <div class="wc-en">${esc(m.en)}</div>
+      <div class="wc-foot">
+        <span class="wc-cost">心跳加速 -${m.sanityCost} 心态</span>
+        <button class="wc-reply-btn" data-reply-uid="${m.uid}" type="button">${i === 0 ? '[G] ' : ''}回「${esc(m.replyCn)}」+${m.resolveReadiness}%</button>
+      </div>
+    </div>
+  `).join('');
+  els.familyStack.querySelectorAll('[data-reply-uid]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      soundEngine.unlock();
+      familyMsgs.replyByUid(game, Number(btn.dataset.replyUid));
+      syncHud();
+    });
+  });
 }
 
 function loop(ts) {
@@ -561,6 +610,7 @@ function loop(ts) {
     syncCinemaOverlay(cineFrame);
   } else if (started && game.status === 'playing') {
     tutorial.update(dt, game);
+    familyMsgs.update(dt, game, tutorial.active);
     game.step(dt);
     for (const ev of game.consumeAudioEvents()) soundEngine.play(ev);
   }
@@ -632,6 +682,12 @@ window.addEventListener('keydown', (e) => {
   else if (e.code === 'KeyE') game.triggerZoneAction(false);
   else if (e.code === 'KeyR') game.triggerZoneAction(true);
   else if (e.code === 'KeyF') game.swatNearestPing();
+  else if (e.code === 'KeyG') {
+    if (familyMsgs.replyActive(game)) {
+      soundEngine.unlock();
+      syncHud();
+    }
+  }
   else if (e.code === 'KeyV') {
     const mode = scene3d.toggleCameraMode();
     els.camBtn.textContent = mode === 'diorama' ? '[V] Cam: 45° 3D' : '[V] Cam: Chase 3D';
@@ -708,6 +764,7 @@ window.__CAMPUS_3D__ = {
   getScene: () => scene3d,
   getCinematic: () => cinematic,
   getTutorial: () => tutorial,
+  getFamilyMsgs: () => familyMsgs,
   playCinematic,
   skipCinematic: () => cinematic.skip(),
   startRun,

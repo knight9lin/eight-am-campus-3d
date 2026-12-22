@@ -6,6 +6,7 @@ import { AdaptiveAIDirector } from '../src/aiDirector.js';
 import { EightAmCampusGame, getDailySeedNumber, formatCampusClock } from '../src/gameEngine.js';
 import { CinematicDirector } from '../src/cinematics.js';
 import { InteractiveTutorial, getRecommendedObjective } from '../src/tutorial.js';
+import { FAMILY_MESSAGES, FamilyMessageSystem } from '../src/familyMessages.js';
 
 test('3D campus worldData resolves all 6 high-school landmarks and ejects solid building/fountain collisions', () => {
   assert.equal(LANDMARKS.length, 6);
@@ -263,4 +264,36 @@ test('Conduct 0, Exhaustion, and Burnout end cleanly with coping debrief', () =>
   assert.equal(g.status, 'lost');
   assert.match(g.lossReason, /PARENTS/);
   assert.ok(g.ai.generateCopingDebrief(g).insights.length >= 4);
+});
+
+test('Family & Teacher WeChat Pressure System contains 40+ authentic Chinese quotes and fires on idle/cooldown', () => {
+  assert.ok(FAMILY_MESSAGES.length >= 40, 'Should carry 40+ distinct Chinese parent/teacher/relative/PA pressure quotes');
+  const g = new EightAmCampusGame('survival', 2026);
+  const fm = new FamilyMessageSystem(() => 0.25);
+  fm.cooldown = 0;
+  const sanity0 = g.sanity;
+  // Simulate standing still (idle) for 1.6s -> triggers WeChat notification!
+  for (let i = 0; i < 35; i++) fm.update(0.05, g, false);
+  assert.equal(fm.stack.length, 1);
+  assert.ok(g.sanity < sanity0, 'Receiving family pressure message should drain Sanity');
+  assert.ok(g.audioEvents.includes('wechat'));
+
+  // Replying with [G] converts guilt/pressure into Gaokao Readiness + Speed Boost!
+  const ready0 = g.readiness;
+  assert.equal(fm.replyActive(g), true);
+  assert.equal(fm.stack.length, 0);
+  assert.ok(g.readiness > ready0);
+  assert.ok(g.player.speedBoostTime > 0);
+});
+
+test('3 stacked unread Family/Teacher WeChat messages trigger Mental Overload Sanity drain', () => {
+  const g = new EightAmCampusGame('survival', 2026);
+  const fm = new FamilyMessageSystem(() => 0.1);
+  fm.triggerMessage(g, 'idle');
+  fm.triggerMessage(g, 'cooldown');
+  fm.triggerMessage(g, 'idle');
+  assert.equal(fm.stack.length, 3);
+  const sBefore = g.sanity;
+  fm.update(1.0, g, false);
+  assert.ok(g.sanity < sBefore, '3 stacked unread pressure notifications should continuously drain Sanity');
 });
