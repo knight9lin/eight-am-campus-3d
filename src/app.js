@@ -759,6 +759,9 @@ function syncHud() {
       : `Press [${cal.currentMove.label}] ${cal.currentMove.cn}`;
     els.calBeatBar.style.width = `${Math.max(0, Math.min(100, (cal.beatTimer / cal.beatDuration) * 100))}%`;
     els.secretGlanceBtn.classList.toggle('pulse-glow', cal.glanceWindow > 0);
+    els.calKeyBtns.forEach(btn => {
+      btn.classList.toggle('cal-target-active', btn.dataset.calKey === cal.currentMove.key);
+    });
   }
 
   if (isOutdoor) {

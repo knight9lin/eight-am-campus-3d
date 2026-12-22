@@ -183,7 +183,7 @@ test('42-Quote Chinese Family/Teacher/PA WeChat Pressure Stack fires on idle/coo
   const g = new EightAmCampusGame('survival', 808);
   const fm = new FamilyMessageSystem(() => 0.2);
   fm.cooldown = 0;
-  for (let i = 0; i < 35; i++) fm.update(0.05, g, false);
+  for (let i = 0; i < 50; i++) fm.update(0.05, g, false);
   assert.equal(fm.stack.length, 1);
   assert.ok(g.audioEvents.includes('wechat'));
   assert.equal(fm.replyActive(g), true);

@@ -66,10 +66,10 @@ export const MODES = {
     name: '3-Stage Gaokao',
     subtitle: '三日关卡 · 模拟恐怖高三',
     totalDays: 3,
-    sprintDuration: 38,
-    studyDuration: 34,
-    calisthenicsBeats: 10,
-    aiInterval: 6.0,
+    sprintDuration: 44,
+    studyDuration: 40,
+    calisthenicsBeats: 8,
+    aiInterval: 6.5,
     startEnergy: 88,
     startSanity: 88,
     startConduct: 100,
@@ -80,10 +80,10 @@ export const MODES = {
     name: 'Daily Seed',
     subtitle: '今日同卷挑战',
     totalDays: 3,
-    sprintDuration: 36,
-    studyDuration: 32,
-    calisthenicsBeats: 10,
-    aiInterval: 5.6,
+    sprintDuration: 42,
+    studyDuration: 38,
+    calisthenicsBeats: 8,
+    aiInterval: 6.0,
     startEnergy: 85,
     startSanity: 85,
     startConduct: 100,
@@ -94,10 +94,10 @@ export const MODES = {
     name: '1-Day Nightmare',
     subtitle: '单日极致反差体验',
     totalDays: 1,
-    sprintDuration: 30,
-    studyDuration: 26,
-    calisthenicsBeats: 8,
-    aiInterval: 4.8,
+    sprintDuration: 36,
+    studyDuration: 32,
+    calisthenicsBeats: 6,
+    aiInterval: 5.2,
     startEnergy: 84,
     startSanity: 84,
     startConduct: 100,
@@ -473,7 +473,7 @@ export class EightAmCampusGame {
       deskFocusGain: 0,
       drowsiness: 0,
       teacherState: 'writing',
-      teacherTimer: 3.0,
+      teacherTimer: 4.8,
       teacherAlertText: 'Chalk scratching… Hold [SPACE] to study, release to breathe, or press [L] to pass Lin a secret note!',
       caughtCount: 0,
       perfectFakes: 0,
@@ -490,7 +490,7 @@ export class EightAmCampusGame {
   enterCalisthenics() {
     this.periodIndex = 2;
     this.period = PERIODS[2];
-    this.periodTimer = this.mode.calisthenicsBeats * 2.4;
+    this.periodTimer = this.mode.calisthenicsBeats * 3.8;
     this.periodMaxTimer = this.periodTimer;
     this.clockHour = 10.0;
     this.clockString = '10:00';
@@ -509,8 +509,8 @@ export class EightAmCampusGame {
       beatIndex: 0,
       totalBeats: this.mode.calisthenicsBeats,
       currentMove: firstMove,
-      beatTimer: 2.35,
-      beatDuration: 2.35,
+      beatTimer: 4.2,
+      beatDuration: 4.2,
       hits: 0,
       misses: 0,
       streak: 0,
@@ -784,8 +784,8 @@ export class EightAmCampusGame {
       this.calisthenics.streak += 1;
       this.calisthenics.activePose = expected.pose;
       this.calisthenics.poseTimer = 0.65;
-      this.energy = Math.min(100, this.energy + 4.5);
-      this.sanity = Math.min(100, this.sanity + 5.5);
+      this.energy = Math.min(100, this.energy + 5.8);
+      this.sanity = Math.min(100, this.sanity + 6.8);
       this.score += 75 + this.calisthenics.streak * 15;
       this.addReadiness(2.5);
       this.addBurst(this.player.x, 2.2, this.player.z, '#10f5b2', 12);
@@ -811,11 +811,11 @@ export class EightAmCampusGame {
     }
     const nextMove = CALISTHENICS_MOVES[(this.calisthenics.beatIndex + Math.floor(this.rng() * 3)) % CALISTHENICS_MOVES.length];
     this.calisthenics.currentMove = nextMove;
-    this.calisthenics.beatDuration = Math.max(1.7, 2.35 - this.day * 0.14);
+    this.calisthenics.beatDuration = Math.max(2.9, 3.6 - this.day * 0.22);
     this.calisthenics.beatTimer = this.calisthenics.beatDuration;
-    // Open Lin's 1.65s Secret Glance window on Beats 2, 5, and 8!
-    if ([2, 5, 8].includes(this.calisthenics.beatIndex)) {
-      this.calisthenics.glanceWindow = 1.85;
+    // Open Lin's generous 3.2s Secret Glance window on Beats 2 and 5!
+    if ([2, 5].includes(this.calisthenics.beatIndex)) {
+      this.calisthenics.glanceWindow = 3.2;
       this.calisthenics.feedbackText = `♥ LIN GLANCED BACK! Press [L] NOW — or [${nextMove.label}] ${nextMove.cn}`;
     } else {
       this.calisthenics.feedbackText = `🎵 Beat ${this.calisthenics.beatIndex + 1}/${this.calisthenics.totalBeats}: Press [${nextMove.label}] ${nextMove.cn}`;
@@ -1381,16 +1381,16 @@ export class EightAmCampusGame {
     if (c.teacherTimer <= 0) {
       if (c.teacherState === 'writing') {
         c.teacherState = 'warning';
-        c.teacherTimer = Math.max(0.75, 1.12 - this.day * 0.08 - (this.suspicion / 100) * 0.18);
+        c.teacherTimer = Math.max(1.55, 2.05 - this.day * 0.12 - (this.suspicion / 100) * 0.18);
         c.teacherAlertText = '⚠️ RULE #1: CHALK STOPPED! Lights flickering green — HOLD [SPACE] NOW & DO NOT PASS NOTES!';
         this.audioEvents.push('chalk_stop');
       } else if (c.teacherState === 'warning') {
         // AI learns from your suspicion & fake-study rate to deploy a psychological DOUBLE-FEINT ambush!
-        const feintProb = this.suspicion >= 22 ? 0.48 : (c.perfectFakes >= 2 ? 0.35 : 0);
+        const feintProb = this.suspicion >= 22 ? 0.45 : (c.perfectFakes >= 2 ? 0.30 : 0);
         if (feintProb > 0 && c.feintCount < 2 && this.rng() < feintProb) {
           c.teacherState = 'feint';
           c.feintCount += 1;
-          c.teacherTimer = 0.72;
+          c.teacherTimer = 1.35;
           c.teacherAlertText = '👁️ [AI DOUBLE-FEINT!] He hesitated at the board—KEEP HOLDING [SPACE], IT’S A TRAP!';
           this.aiProfilerLog = `[AI PROFILER]: Predicts early relax / note pass → Executing DOUBLE-FEINT!`;
           this.audioEvents.push('chalk_stop');
@@ -1402,7 +1402,7 @@ export class EightAmCampusGame {
         this.triggerClassroomGlare(holdingKey);
       } else {
         c.teacherState = 'writing';
-        c.teacherTimer = 2.4 + this.rng() * 1.7;
+        c.teacherTimer = 3.8 + this.rng() * 1.9;
         c.teacherAlertText = 'Chalk writing… Hold [SPACE] to study, or risk [L] to slip Lin an underground note!';
       }
     } else if (c.teacherState === 'staring' && !holdingKey && c.teacherTimer < 1.85) {
@@ -1419,7 +1419,7 @@ export class EightAmCampusGame {
   triggerClassroomGlare(holdingKey) {
     const c = this.classroom;
     c.teacherState = 'staring';
-    c.teacherTimer = 2.25;
+    c.teacherTimer = 2.55;
     if (holdingKey) {
       c.perfectFakes += 1;
       this.ai.profile.stareFakeActs += 1;

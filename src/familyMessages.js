@@ -310,8 +310,8 @@ export class FamilyMessageSystem {
     this.stack.unshift(item);
     if (this.stack.length > 3) this.stack.pop();
 
-    // Faster escalation when player keeps standing still / waiting!
-    this.cooldown = this.stack.length >= 2 ? 6.8 : 4.8;
+    // Faster escalation when player keeps standing still / waiting — spaced gently so player can read!
+    this.cooldown = this.stack.length >= 2 ? 8.5 : 6.2;
     this.idleTimer = 0;
     this.waitTimer = 0;
 
@@ -401,9 +401,9 @@ export class FamilyMessageSystem {
       this.waitTimer = Math.max(0, this.waitTimer - dt * 0.45);
     }
 
-    if (this.idleTimer >= 1.45) {
+    if (this.idleTimer >= 2.2) {
       this.triggerMessage(game, 'idle');
-    } else if (this.waitTimer >= 3.4) {
+    } else if (this.waitTimer >= 4.4) {
       this.triggerMessage(game, 'cooldown');
     }
     return this.stack;
