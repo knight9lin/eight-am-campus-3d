@@ -8,15 +8,36 @@
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
-  <!-- Fullscreen 120fps 4x MSAA Bloom Three.js 3D WebGL Canvas -->
+  <!-- Fullscreen 120fps 4x MSAA Bloom Three.js HD-2D Campus WebGL Canvas -->
   <canvas id="sceneCanvas"></canvas>
 
-  <!-- Extreme-Contrast Analog Horror VHS / CRT Scanline + CCTV Watermark Layer -->
+  <!-- True 2.5D Multi-Layer Parallax Illustrated Anime Classroom Stage (Periods 2 & 4!) -->
+  <div id="stage25d" class="stage-25d hidden" aria-hidden="true">
+    <div id="stage25dBg" class="stage-25d-bg"></div>
+    <div id="stage25dWarmth" class="stage-25d-warmth"></div>
+    <div id="stage25dHorrorTint" class="stage-25d-horror"></div>
+    <div id="stage25dGazeBeam" class="stage-25d-gaze"></div>
+    <img id="stage25dTeacher" class="stage-25d-teacher" src="./assets/art/sprite_teacher_back.png" alt="Head Teacher" />
+    <img id="stage25dLin" class="stage-25d-lin" src="./assets/art/sprite_crush_lin.png" alt="Desk-mate Lin" />
+    <div id="stage25dNote" class="stage-25d-note hidden">💌</div>
+    <div id="stage25dNoteBubble" class="stage-25d-note-bubble hidden"></div>
+    <div id="stage25dDeskBook" class="stage-25d-deskbook">
+      <div class="db-page"><strong>五年高考 · 三年模拟</strong><span>HOLD [SPACE] · BURY HEAD IN WORKBOOK</span></div>
+    </div>
+  </div>
+
+  <!-- Full-Screen Makoto Shinkai True Sunset Ending CG / VHS Grade-13 Rewind Tape Layer -->
+  <div id="endingCgLayer" class="ending-cg-layer hidden" aria-hidden="true">
+    <div id="endingCgBg" class="ending-cg-bg"></div>
+    <div id="endingCgRewind" class="ending-cg-rewind hidden mono">◀◀ REW 05:30 · GRADE 13 TAPE LOOP · 高四复读倒带</div>
+  </div>
+
+  <!-- Extreme-Contrast Analog Horror VHS / CRT Scanline + CCTV Watermark + 3 Iron Rules Layer -->
   <div id="vhsLayer" class="vhs-layer" aria-hidden="true">
     <div class="vhs-scanlines"></div>
     <div class="vhs-vignette"></div>
     <div class="vhs-cctv mono" id="cctvStamp">
-      <span class="rec-dot">●</span> REC · CAM-04 [高三4班后门监控] · <span id="cctvTime">2026-05-17 08:00:00</span>
+      <span class="rec-dot">●</span> REC · CAM-04 [CLASS 12-4] · <span id="cctvTime">08:00:00</span>
     </div>
   </div>
 
@@ -35,28 +56,39 @@
           <div>
             <div class="brand-title">GAOKAO <span>05:30</span></div>
             <div class="brand-tags">
-              <span class="act-pill" id="actBadge">DAY 1/3 · 距高考 100 天</span>
+              <span class="act-pill" id="actBadge">DAY 1/3 · 100 DAYS LEFT</span>
               <span class="fps-pill mono" id="fpsBadge">120 FPS</span>
+              <button id="langBtn" class="lang-pill" type="button" title="Switch English / 中文">EN / 中文</button>
             </div>
           </div>
         </div>
         <div class="bars-grid">
           <div class="stat-row" id="walletRow">
-            <div class="stat-head"><span>CONDUCT 操行分</span><strong class="mono" id="walletVal">100</strong></div>
+            <div class="stat-head"><span data-i18n="statConduct">CONDUCT · 操行</span><strong class="mono" id="walletVal">100</strong></div>
             <div class="bar"><div class="bar-fill fill-mint" id="walletBar" style="width:100%"></div></div>
           </div>
           <div class="stat-row" id="faceRow">
-            <div class="stat-head"><span>FAMILY FACE 家长面子</span><strong class="mono" id="faceVal">62</strong></div>
+            <div class="stat-head"><span data-i18n="statFace">FAMILY FACE · 面子</span><strong class="mono" id="faceVal">62</strong></div>
             <div class="bar"><div class="bar-fill fill-rose" id="faceBar" style="width:62%"></div></div>
           </div>
+          <div class="stat-row" id="bondRow">
+            <div class="stat-head"><span data-i18n="statBond">♥ SECRET BOND · 地下默契</span><strong class="mono" id="bondVal">18%</strong></div>
+            <div class="bar"><div class="bar-fill fill-pink" id="bondBar" style="width:18%"></div></div>
+          </div>
           <div class="stat-row" id="energyRow">
-            <div class="stat-head"><span>ENERGY 精力</span><strong class="mono" id="energyVal">88%</strong></div>
+            <div class="stat-head"><span data-i18n="statEnergy">ENERGY · 精力</span><strong class="mono" id="energyVal">88%</strong></div>
             <div class="bar"><div class="bar-fill fill-gold" id="energyBar" style="width:88%"></div></div>
           </div>
           <div class="stat-row" id="sanityRow">
-            <div class="stat-head"><span>SANITY 心态 (抗压)</span><strong class="mono" id="sanityVal">88%</strong></div>
+            <div class="stat-head"><span data-i18n="statSanity">SANITY · 心态</span><strong class="mono" id="sanityVal">88%</strong></div>
             <div class="bar"><div class="bar-fill fill-violet" id="sanityBar" style="width:88%"></div></div>
           </div>
+        </div>
+        <div class="rules-mini" id="rulesMini">
+          <div class="rm-head">【高三怪谈守则 · 3 IRON RULES】</div>
+          <div>1. Never look up when chalk stops.</div>
+          <div>2. Romance forbidden — caught notes call parents.</div>
+          <div>3. 23:30 lights-out — never leave bed or light phone.</div>
         </div>
       </div>
     </section>
@@ -71,15 +103,15 @@
         </div>
         <!-- Crystal-Clear 5-Period Daily High-School Schedule Strip -->
         <div class="period-strip" id="periodStrip">
-          <span class="p-node active" data-pidx="0">① 早读</span>
-          <span class="p-node" data-pidx="1">② 教室</span>
-          <span class="p-node" data-pidx="2">③ 广播操</span>
-          <span class="p-node" data-pidx="3">④ 放榜训话</span>
-          <span class="p-node" data-pidx="4">⑤ 23:30查寝</span>
+          <span class="p-node active" data-pidx="0">① 05:30</span>
+          <span class="p-node" data-pidx="1">② Class</span>
+          <span class="p-node" data-pidx="2">③ Track</span>
+          <span class="p-node" data-pidx="3">④ 750pt</span>
+          <span class="p-node" data-pidx="4">⑤ 23:30</span>
         </div>
         <div class="paper-bar-wrap">
           <div class="paper-bar-fill" id="paperBarFill" style="width:16%"></div>
-          <span class="paper-bar-text mono" id="paperBarText">✨ 备考状态 READINESS: 16%</span>
+          <span class="paper-bar-text mono" id="paperBarText">✨ GAOKAO READINESS: 16%</span>
         </div>
       </div>
       <div id="goalPill" class="goal-pill">🧭 跟着金色 3D 箭头冲进教学楼！</div>
@@ -176,37 +208,40 @@
 
     <!-- Bottom-Center: Context-Aware Period Controls (Outdoor Sprint Dock | 3D Classroom Desk Panel | 3D Calisthenics Rhythm Panel) -->
     <section class="hud-bc">
-      <!-- Period 2: Dedicated 3D Classroom Desk Interactive Study Panel -->
+      <!-- Period 2: Dedicated 2.5D Classroom Desk Interactive Study + Underground Note-Passing Panel -->
       <div id="classroomHud" class="glass-card special-hud hidden">
         <div class="sh-top">
-          <span class="sh-pill" id="teacherStateBadge">🟢 班主任正在黑板写题</span>
-          <span class="mono sh-timer" id="classTimerVal">剩余 34s</span>
+          <span class="sh-pill" id="teacherStateBadge">🟢 CHALK WRITING · SAFE</span>
+          <span class="mono sh-susp" id="suspicionPill">⚠ AI SUSPICION 0%</span>
+          <span class="mono sh-timer" id="classTimerVal">34s left</span>
         </div>
-        <div class="sh-alert" id="classAlertText">按住 [SPACE] 或下方按钮低头看书攒 750 分模考成绩，松开抬头喘气回精力！</div>
+        <div class="sh-alert" id="classAlertText">Hold [SPACE] to study WuSan workbook, release to breathe — or risk [L] to slip Lin a secret note!</div>
         <div class="sh-bar-row">
-          <span>本节听课掌握度</span>
+          <span>CLASS MASTERY</span>
           <div class="bar sh-bar"><div class="bar-fill fill-mint" id="deskFocusBar" style="width:0%"></div></div>
           <strong class="mono" id="deskFocusVal">0%</strong>
         </div>
         <div class="sh-actions">
-          <button id="holdStudyBtn" class="btn btn-primary btn-lg" type="button">📖 按住 [SPACE] / 长按此处低头看书 (Hold to Study)</button>
+          <button id="holdStudyBtn" class="btn btn-primary btn-lg" type="button">📖 HOLD [SPACE] TO STUDY (Rule #1 Shield)</button>
+          <button id="passNoteBtn" class="btn btn-pink btn-lg" type="button">💌 [L] PASS SECRET NOTE (Rule #2 Risk!)</button>
         </div>
       </div>
 
-      <!-- Period 3: Dedicated 3D Track Ninth Broadcast Calisthenics Rhythm Panel -->
+      <!-- Period 3: Dedicated HD-2D Red Track Ninth Broadcast Calisthenics Rhythm + Secret Glance Panel -->
       <div id="calisthenicsHud" class="glass-card special-hud hidden">
         <div class="sh-top">
-          <span class="sh-pill pill-mint" id="calBeatBadge">🎵 第九套广播体操 · 第 1/10 拍</span>
-          <span class="mono sh-timer" id="calStreakBadge">连击 🔥0×</span>
+          <span class="sh-pill pill-mint" id="calBeatBadge">🎵 9TH CALISTHENICS · BEAT 1/10</span>
+          <span class="mono sh-timer" id="calStreakBadge">STREAK 🔥0×</span>
         </div>
-        <div class="cal-prompt" id="calMovePrompt">按下 [W / ↑] 伸展运动 · Arms Up!</div>
+        <div class="cal-prompt" id="calMovePrompt">Press [W / ↑] Arms Up!</div>
         <div class="bar sh-bar"><div class="bar-fill fill-gold" id="calBeatBar" style="width:100%"></div></div>
         <div class="cal-keys">
-          <button class="btn btn-gold" data-cal-key="KeyW" type="button">W ↑ 伸展</button>
-          <button class="btn btn-cyan" data-cal-key="KeyA" type="button">A ← 扩胸</button>
-          <button class="btn btn-cyan" data-cal-key="KeyD" type="button">D → 体侧</button>
-          <button class="btn btn-ghost" data-cal-key="KeyS" type="button">S ↓ 弯腰</button>
-          <button class="btn btn-mint" data-cal-key="Space" type="button">SPACE 跳跃</button>
+          <button class="btn btn-gold" data-cal-key="KeyW" type="button">W ↑ Up</button>
+          <button class="btn btn-cyan" data-cal-key="KeyA" type="button">A ← Left</button>
+          <button class="btn btn-cyan" data-cal-key="KeyD" type="button">D → Right</button>
+          <button class="btn btn-ghost" data-cal-key="KeyS" type="button">S ↓ Bend</button>
+          <button class="btn btn-mint" data-cal-key="Space" type="button">SPACE Jump</button>
+          <button id="secretGlanceBtn" class="btn btn-pink" type="button">♥ [L] Secret Glance</button>
         </div>
       </div>
 
@@ -244,31 +279,30 @@
   <div id="startOverlay" class="overlay">
     <div class="modal-card modal-start">
       <div class="poster-top">
-        <span class="pill pill-red">LARPATHON 2026 · SHINKAI ANIME × CHINESE PARENTS × ANALOG HORROR 3D</span>
-        <span class="cn-ribbon">极致反差 · 看似新海诚日漫，实则高三模拟恐怖</span>
+        <span class="pill pill-red">LARPATHON 2026 · HD-2D ANIME × RULES-HORROR × UNDERGROUND ROMANCE</span>
+        <span class="cn-ribbon">高三录像带 · 规则怪谈 × 地下党早恋</span>
       </div>
       <h1>GAOKAO <span>05:30</span> · 高三录像带</h1>
       <p class="modal-desc">
-        It opens like a sunlit Makoto Shinkai high-school anime—then fractures into cold fluorescent <strong>VHS / CCTV Analog Horror</strong> across <strong>3 structured Gaokao Countdown Days</strong> (5 clear periods per day):
-        sprint <strong>05:30 bells</strong>, sit inside a <strong>3D classroom</strong> hiding from your Head Teacher’s 180° red-eyed stare, perform <strong>12-student broadcast calisthenics</strong>, face <strong>recorded 750-pt exam podium critiques</strong>, endure <strong>42 real Chinese parent/teacher WeChat pressure pop-ups</strong>, and survive <strong>23:30 night-vision dorm rules</strong>.
+        It opens like a sunlit Makoto Shinkai anime campus — then fractures into cold fluorescent <strong>Chinese Rules-Horror VHS</strong> across <strong>3 Gaokao Countdown Stages</strong> (5 distinct periods/day). Obey the 3 Iron Rules, survive an <strong>Anti-Romance Double-Feint AI Head Teacher</strong>, endure <strong>42 WeChat parent pings</strong> (Comply <code>[G]</code> vs Set Boundaries <code>[H]</code>), and risk passing <strong>secret underground notes <code>[L]</code></strong> to your desk-mate Lin to melt the horror and unlock the <strong>True Sunset Ending</strong>!
       </p>
       <div class="how-grid">
         <div class="how-item">
-          <strong>1. Clear 3-Day × 5-Period Loop</strong>
-          <span>① 05:30 Sprint → ② 3D Classroom Desk → ③ 12-Student Track Exercises → ④ 750-pt Exam Critique → ⑤ 23:30 Dorm Rules!</span>
+          <strong>1. HD-2D 5-Period Timetable</strong>
+          <span>① 05:30 Sprint → ② 2.5D Classroom Desk → ③ 12-Student Track Drill → ④ 750-pt Podium Critique → ⑤ 23:30 Curfew!</span>
         </div>
         <div class="how-item">
-          <strong>2. 《中国式家长》+ Analog Horror</strong>
-          <span>Balance <strong>Conduct, Family Face, Energy &amp; Sanity</strong> while VHS scanlines, fluorescent flickers &amp; 42 WeChat pings close in!</span>
+          <strong>2. Rules-Horror × Secret Romance</strong>
+          <span>Pass folded notes <code>[L]</code> to Lin to melt VHS dread into Shinkai sunlight — get caught by a Double-Feint and parents get called!</span>
         </div>
         <div class="how-item">
-          <strong>3. Adaptive UCB1 + Sunset Catharsis</strong>
-          <span>Online RL Head Teacher + 6 Free LLMs adapt to your habits. Ring the Final Gaokao Bell to shatter the VHS static into Golden Sunset!</span>
+          <strong>3. Adaptive AI + 4 Endings</strong>
+          <span>Online UCB1 RL + Double-Feint Profiler + 6 Free LLMs adapt to your habits. Collect all 4 endings from Sunset Promise to Grade-13 Tape Loop!</span>
         </div>
       </div>
       <div class="modal-actions">
-        <button id="playNowBtn" class="btn btn-primary btn-lg" type="button">🎬 Watch 3D Intro + Guided Tutorial (推荐)</button>
-        <button id="skipToPlayBtn" class="btn btn-mint btn-lg" type="button">🧭 Skip Intro — Start Tutorial</button>
+        <button id="playNowBtn" class="btn btn-primary btn-lg" type="button">🎬 Watch Intro + Guided Tutorial (Best)</button>
+        <button id="skipToPlayBtn" class="btn btn-mint btn-lg" type="button">🧭 Skip Intro — Guided Tutorial</button>
         <button id="directPlayBtn" class="btn btn-ghost btn-lg" type="button">⚡ Jump Straight In</button>
       </div>
     </div>

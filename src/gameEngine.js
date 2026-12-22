@@ -105,15 +105,29 @@ export const MODES = {
   },
 };
 
+export const SECRET_NOTES = [
+  { en: '“After the final bell, let’s watch the sunset by the bike rack.”', cn: '「考完铃响，去车棚一起看日落吧。」' },
+  { en: '“Don’t look up—his red glasses are reflecting in the back-door glass.”', cn: '「别抬头，后门玻璃有他的红眼镜反光。」' },
+  { en: '“Left a warm milk tea in your desk drawer. Breathe.”', cn: '「给你抽屉塞了杯热奶茶，深呼吸。」' },
+  { en: '“Forget rank #250. You’re more than a 750-point number.”', cn: '「别管排名了，你不是冷冰冰的 750 分。」' },
+  { en: '“If the tape rewinds again, find my red hairpin first.”', cn: '「如果录像带又倒带了，先找我的红发夹。」' },
+];
+
+export const SCHOOL_RULES = [
+  { num: '01', en: 'NEVER look up when the chalk stops.', cn: '粉笔声骤停时，绝对不要抬头。' },
+  { num: '02', en: 'UNDERGROUND ROMANCE IS FORBIDDEN. Caught notes summon parents.', cn: '严禁早恋传纸条，抓获即没收请家长。' },
+  { num: '03', en: '23:30 SHARP LIGHTS-OUT. Do NOT leave bed or light a phone.', cn: '23:30 强制熄灯，严禁下床或被窝亮屏。' },
+];
+
 const DORM_BLACKOUT_CHECK = {
   id: 'dorm_check_2330',
-  cnBadge: '【高三宿舍守则】NV-CAM 402 · 23:30 断电夜视',
-  title: '23:30 Lights-Out! Dorm Aunty’s Flashlight Sweeps Room 402!',
-  prompt: '【宿舍怪谈守则】1. 23:30 断电后严禁下床、严禁上厕所。2. 听到走廊铁钥匙响，立刻闭眼装睡。3. 如果手电光照到你的眼皮，千万不要睁眼——醒着算违纪扣分并通知家长！',
+  cnBadge: '【高三怪谈守则 #3】NV-CAM 402 · 23:30 断电夜视',
+  title: 'RULE #3 · 23:30 Lights-Out! Dorm Aunty’s Flashlight Sweeps Room 402',
+  prompt: 'RULE #3: Zero movement after 23:30 power cut. Outside, steel keys jingle and a yellow flashlight sweeps across your pillow — while a secret cipher from Lin glows faintly under your blanket: “Hold on. Meet me in the sunset.”',
   options: [
-    { key: '1', label: '死死闭眼钻进被窝假装打呼噜 (Fake Snore)', sub: '遵守守则过关 (+130 pts, +20 Energy)' },
-    { key: '2', label: '被窝打手电继续背单词 (Quilt Flashlight Grind)', sub: '+16% Readiness, +8 家长面子, 违纪风险 (-10 Conduct!)' },
-    { key: '3', label: '憋不住了，屏住呼吸摸黑偷溜去厕所！(Risk Bathroom)', sub: '58% 潜行成功 (+24 Sanity, +150 pts) · 42% 被光柱锁死 (-150 pts, -15 Conduct!)' },
+    { key: '1', label: 'Obey Rule #3 — Fake Snore Under Blanket (遵守守则装睡)', sub: 'Safe pass (+130 pts, +20 Energy, 0 Risk)' },
+    { key: '2', label: '♥ Reply to Lin via Under-Blanket Cipher (被窝暗码回信)', sub: '68% Hidden (+22 ♥ Bond, +18 Sanity, +200 pts) · 32% Phone Glow Caught (-22 Conduct, -18 Face!)' },
+    { key: '3', label: 'Risk Curfew & Sneak to Bathroom (屏息偷溜去厕所)', sub: '55% Stealth (+24 Sanity, +150 pts) · 45% Caught in Beam (-18 Conduct, -14 Face!)' },
   ],
 };
 
@@ -174,25 +188,38 @@ export class EightAmCampusGame {
     this.flowMultiplier = 1.0;
     this.examBias = 0;
     this.horrorLevel = 0; // 0 = bright Makoto Shinkai anime, 1 = full VHS/CCTV Analog Horror!
+    this.bond = 18; // ♥ Underground Romance Bond with Desk-mate Lin (0..100) — lifeline vs Rules-Horror!
+    this.suspicion = 0; // ⚠ Anti-Romance AI Suspicion (0..100) — unlocks Double-Feint ambushes!
+    this.romanceWarmthTimer = 0; // Brief golden Makoto Shinkai sunlight burst melting VHS horror!
+    this.notesPassed = 0;
+    this.notesConfiscated = 0;
+    this.rulesViolations = 0;
+    this.aiProfilerLog = 'AI PROFILER: Monitoring study compliance & aisle eye-contact…';
+    this.ending = null; // 4 collectible endings: sunset_promise | hollow_top_scorer | romance_expelled | grade13_tape_loop
     this.activePlanPrompt = null; // 《中国式家长》Daily Schedule Planner modal!
 
     // Recorded Mock Exam Transcript History (Day 1 -> Day 2 -> Day 3!)
     this.examRecords = []; // [{ day, examName, total, chinese, math, english, science, rank, delta, critiqueCn, critiqueEn }]
     this.activeExamReport = null; // Shown during Period 4 (exam_critique) while 3D Head Teacher scolds from podium!
 
-    // Period 2: 3D Seated Classroom Desk Study & Head Teacher Turn-Around Glare!
+    // Period 2: 2.5D Seated Classroom Desk Study + Underground Note-Passing + Anti-Romance Double-Feint AI!
     this.classroom = {
-      isStudying: false,      // Hold [SPACE] or [E] or click button to study books at desk
+      isStudying: false,      // Hold [SPACE] or [E] to study books at desk
       deskFocusGain: 0,       // Mastery earned this class (0..100)
       drowsiness: 0,          // Builds if studying nonstop without short breathers!
-      teacherState: 'writing', // 'writing' (facing chalkboard) | 'warning' (1.1s chalk stops!) | 'staring' (turns around & scans!)
+      teacherState: 'writing', // 'writing' | 'warning' (chalk stops!) | 'feint' (AI fake relax trap!) | 'staring' (180° red eyes!)
       teacherTimer: 3.4,
-      teacherAlertText: '老师正在板书 — 按住 [SPACE] 认真看书，或松开喘口气！',
+      teacherAlertText: 'Head Teacher writing on chalkboard — Hold [SPACE] to study, or risk [L] to pass Lin a secret note!',
       caughtCount: 0,
       perfectFakes: 0,
+      noteCooldown: 0,
+      noteFlightTimer: 0,
+      noteOutcome: '',
+      lastNoteText: '',
+      feintCount: 0,
     };
 
-    // Period 3: 3D Red Track Ninth Broadcast Calisthenics Rhythm State!
+    // Period 3: 2.5D/3D Red Track Ninth Broadcast Calisthenics Rhythm + Secret Glance Window!
     this.calisthenics = {
       beatIndex: 0,
       totalBeats: this.mode.calisthenicsBeats,
@@ -205,7 +232,9 @@ export class EightAmCampusGame {
       activePose: 'idle',
       poseTimer: 0,
       peHijacked: false,
-      feedbackText: '第九套广播体操开始！跟着提示按方向键/空格！',
+      glanceWindow: 0,
+      glancesLanded: 0,
+      feedbackText: '9th Broadcast Calisthenics! Match the beat keys — watch for Lin’s [L] Secret Glance!',
     };
 
     // Dynamic Clock & Lighting
@@ -399,21 +428,25 @@ export class EightAmCampusGame {
   }
 
   computeHorrorLevel() {
-    let h = 0;
-    // Low Sanity steadily erodes the sunny Shinkai anime filter into cold Analog VHS Horror!
-    if (this.sanity < 70) h += ((70 - this.sanity) / 70) * 0.55;
+    // Underground Romance Warmth Meltdown: landing a secret note or glance briefly shatters the VHS gloom into Shinkai sunlight!
+    if (this.romanceWarmthTimer > 0) {
+      return Math.max(0.02, 0.14 * (1 - Math.min(1, this.romanceWarmthTimer / 2.0)));
+    }
+    let h = 0.08 + (this.suspicion / 100) * 0.32 + this.rulesViolations * 0.09;
+    // Low Sanity relentlessly erodes the sunny anime fake-out into harsh Analog VHS Rules-Horror!
+    if (this.sanity < 78) h += ((78 - this.sanity) / 78) * 0.62;
     if (this.period.id === 'classroom_study') {
-      if (this.classroom.teacherState === 'warning') h = Math.max(h, 0.58);
-      if (this.classroom.teacherState === 'staring') h = Math.max(h, 0.94);
+      if (this.classroom.teacherState === 'warning') h = Math.max(h, 0.68);
+      if (this.classroom.teacherState === 'feint') h = Math.max(h, 0.78);
+      if (this.classroom.teacherState === 'staring') h = Math.max(h, 0.98);
     } else if (this.period.id === 'calisthenics') {
-      // Extreme Contrast: Bright cheerful track slowly turns uncannily robotic from beat 5 onward!
-      if (this.calisthenics.beatIndex >= 4) {
-        h = Math.max(h, 0.28 + (this.calisthenics.beatIndex - 3) * 0.11);
+      if (this.calisthenics.beatIndex >= 3) {
+        h = Math.max(h, 0.34 + (this.calisthenics.beatIndex - 2) * 0.11);
       }
     } else if (this.period.id === 'exam_critique') {
-      h = Math.max(h, this.activeExamReport?.teacherMood === 'furious' ? 0.88 : 0.65);
+      h = Math.max(h, this.activeExamReport?.teacherMood === 'furious' ? 0.94 : 0.74);
     } else if (this.period.id === 'dorm_curfew' || this.dormBlackout) {
-      h = Math.max(h, 0.96);
+      h = Math.max(h, 0.98);
     }
     return Math.max(0, Math.min(1, h));
   }
@@ -432,6 +465,7 @@ export class EightAmCampusGame {
     this.npcs = [];
     this.noiseWaves = [];
     this.sparks = [];
+    this.floaters = [];
     this.activeKeys.clear();
 
     this.classroom = {
@@ -440,11 +474,16 @@ export class EightAmCampusGame {
       drowsiness: 0,
       teacherState: 'writing',
       teacherTimer: 3.0,
-      teacherAlertText: '班主任正在黑板写题：按住 [SPACE] 或 [E] 低头看书，松开喘口气回精力！',
+      teacherAlertText: 'Chalk scratching… Hold [SPACE] to study, release to breathe, or press [L] to pass Lin a secret note!',
       caughtCount: 0,
       perfectFakes: 0,
+      noteCooldown: 0,
+      noteFlightTimer: 0,
+      noteOutcome: '',
+      lastNoteText: '',
+      feintCount: 0,
     };
-    this.pushToast('📚 ② 08:00 进入高三教室！按住 [SPACE] 低头看书攒分，班主任回头时千万别发呆！', 'info');
+    this.pushToast('📚 08:00 Classroom Desk · Hold [SPACE] to study · [L] Pass Underground Note to Lin (Rule #2 Risk!)', 'info');
     this.audioEvents.push('bell');
   }
 
@@ -463,7 +502,7 @@ export class EightAmCampusGame {
     this.player.y = 0;
     this.player.z = track.pad.z;
     this.player.onBike = false;
-    this.player.yaw = Math.PI; // Facing north toward the sports leader / camera!
+    this.player.yaw = Math.PI;
 
     const firstMove = CALISTHENICS_MOVES[0];
     this.calisthenics = {
@@ -478,9 +517,11 @@ export class EightAmCampusGame {
       activePose: 'idle',
       poseTimer: 0,
       peHijacked: false,
-      feedbackText: `🎵 第九套广播体操！按下 [${firstMove.label}] ${firstMove.cn}`,
+      glanceWindow: 0,
+      glancesLanded: 0,
+      feedbackText: `🎵 9th Broadcast Calisthenics! Press [${firstMove.label}] ${firstMove.cn}`,
     };
-    this.pushToast('🤸 ③ 10:00 课间操时间！和全班同学在操场一起按节拍做广播体操恢复体力心态！', 'win');
+    this.pushToast('🤸 10:00 Track Calisthenics! Match the formation beats — watch for Lin’s [L] Secret Glance!', 'win');
     this.audioEvents.push('bell');
   }
 
@@ -516,17 +557,21 @@ export class EightAmCampusGame {
     let critiqueCn = '';
     let critiqueEn = '';
     let teacherMood = 'furious';
-    if (exactTotal < meta.targetLine) {
-      critiqueCn = `「全班安静！站起来听着——这次${meta.examName}你只考了 ${exactTotal} 分（年级第 ${rank} 名），连 ${meta.targetLine} 分目标线都没摸到！课堂上还走神被我抓了 ${this.classroom.caughtCount} 次，你们是我带过最差的一届！今晚自习把错题抄三遍！」`;
-      critiqueEn = `"Silence! Stand up—you only scored ${exactTotal}/750 (Rank #${rank}), below our ${meta.targetLine} cutoff! Caught spacing out ${this.classroom.caughtCount}× in class. You are the worst class I have ever taught!"`;
+    if (this.notesConfiscated > 0) {
+      critiqueCn = `「全班安静！站起来——考 ${exactTotal} 分（第 ${rank} 名）还有心思在桌底下传地下恋纸条？！你违反高三铁律 #2，纸条我已拍照发给你家长！下次再被我抓到直接停课！」`;
+      critiqueEn = `"SILENCE! Stand up—scoring ${exactTotal}/750 (Rank #${rank}) and still passing underground romance notes?! Rule #2 violated (${this.notesConfiscated}× confiscated). I already texted your parents!"`;
+      teacherMood = 'furious';
+    } else if (exactTotal < meta.targetLine) {
+      critiqueCn = `「全班安静！站起来听着——这次${meta.examName}你只考了 ${exactTotal} 分（年级第 ${rank} 名），连 ${meta.targetLine} 分目标线都没摸到！课堂走神 ${this.classroom.caughtCount} 次，你们是我带过最差的一届！」`;
+      critiqueEn = `"Silence! Stand up—only ${exactTotal}/750 (Rank #${rank}), below our ${meta.targetLine} cutoff! Caught spacing out ${this.classroom.caughtCount}× in class. You are the worst class I have ever taught!"`;
       teacherMood = 'furious';
     } else if (exactTotal < meta.targetLine + 45) {
-      critiqueCn = `「考了 ${exactTotal} 分（年级第 ${rank} 名）就笑得出来了？别飘！提高一分干掉千人，隔壁实验班平均分比你高一截，数学大题还粗心丢分——现在松一口气，高考当天掉三十名！」`;
-      critiqueEn = `"Smiling over ${exactTotal}/750 (Rank #${rank})?! Don’t get cocky! One point beats a thousand rivals—Honor Class is still miles ahead. Relax for one second and drop 30 ranks on Gaokao day!"`;
+      critiqueCn = `「考了 ${exactTotal} 分（年级第 ${rank} 名）就笑得出来了？别飘！提高一分干掉千人，隔壁实验班平均分比你高一截，后门监控一直在拍你——松一口气高考掉三十名！」`;
+      critiqueEn = `"Smiling over ${exactTotal}/750 (Rank #${rank})?! One point beats a thousand rivals—CAM-04 is always watching. Relax for one second and drop 30 ranks on Gaokao day!"`;
       teacherMood = 'stern';
     } else {
-      critiqueCn = `「这次考了 ${exactTotal} 分（年级第 ${rank} 名），勉强能看。但别以为稳了！全国几千万考生都在拼命，你这次理综和英语还有压榨空间，晚上回去继续死磕！」`;
-      critiqueEn = `"${exactTotal}/750 (Rank #${rank}) is barely acceptable—do NOT think you are safe! Millions of students are grinding harder than you right now. Keep pushing tonight!"`;
+      critiqueCn = `「这次考了 ${exactTotal} 分（年级第 ${rank} 名），勉强能看。但别以为稳了！全国几千万考生都在拼命，别让我发现你在过道跟别人眉来眼去，晚上回去继续死磕！」`;
+      critiqueEn = `"${exactTotal}/750 (Rank #${rank}) is barely acceptable—do NOT get complacent! Millions are grinding harder right now, and don’t let me catch any glances across the aisle!"`;
       teacherMood = 'strict';
     }
 
@@ -621,10 +666,104 @@ export class EightAmCampusGame {
     this.assignmentsDone = this.examRecords.length;
     const latest = this.examRecords[this.examRecords.length - 1];
     const examBonus = latest ? latest.total : 580;
-    this.score += examBonus + Math.round(this.conduct * 8 + this.sanity * 5 + this.eightAmStreak * 120);
+    this.score += examBonus + Math.round(this.conduct * 8 + this.sanity * 5 + this.bond * 6 + this.eightAmStreak * 120);
+    if (this.bond >= 55 && this.sanity >= 20) {
+      this.ending = {
+        id: 'sunset_promise',
+        isTrueEnding: true,
+        badge: '🌅 TRUE ENDING (1/4) · SUNSET PROMISE',
+        titleEn: 'SUNSET PROMISE — Escaped the Tape Together',
+        titleCn: '真结局 · 金色落日：带着彼此逃离高三录像带',
+        descEn: `You survived all rules, kept your sanity (${Math.round(this.sanity)}%), and protected your underground bond with Lin (♥ ${Math.round(this.bond)}%). When the Final Gaokao Bell rang, every CCTV scanline shattered into golden clouds and swirling exam papers.`,
+        descCn: `熬过全部高三怪谈守则、守住心态并护住了与林浅的地下约定（♥ ${Math.round(this.bond)}%）。终考铃响那一刻，所有监控扫线彻底碎裂，橘红晚霞与漫天草稿纸只属于你们两个人。`,
+      };
+    } else {
+      this.ending = {
+        id: 'hollow_top_scorer',
+        isTrueEnding: false,
+        badge: '🏆 ENDING (2/4) · HOLLOW TOP SCORER',
+        titleEn: 'HOLLOW TOP SCORER — High Marks, Empty Youth',
+        titleCn: '结局 · 空心卷王：赢了 750 分，却丢了青春',
+        descEn: `You obeyed every bell and beat the exam (${examBonus}/750), but played too safe (Bond ♥ ${Math.round(this.bond)}%). The campus empties at sunset—try passing secret notes [L] next run to unlock the True Sunset Ending!`,
+        descCn: `你完美服从了每一条校规并拿下高分（${examBonus}/750），却从未敢向斜前方的林浅递出纸条（默契 ♥ ${Math.round(this.bond)}%）。下局试试按 [L] 传纸条与被窝回信解锁金色落日真结局！`,
+      };
+    }
     this.triggerFlash('#fbbf24', 0.35);
-    this.pushToast('🔔 高考终考铃响！考试结束，请考生立即停笔！', 'win');
+    this.pushToast('🔔 FINAL GAOKAO BELL! Pens down — the VHS tape is shattering into sunset!', 'win');
     this.audioEvents.push('submit');
+  }
+
+  // Underground Romance Mechanic #1: Pass Folded Paper Note in 2.5D Classroom ([L])!
+  passSecretNote() {
+    if (this.status !== 'playing' || this.period.id !== 'classroom_study') return { ok: false, reason: 'not_classroom' };
+    const c = this.classroom;
+    if (c.noteCooldown > 0) return { ok: false, reason: 'cooldown' };
+    c.noteCooldown = 2.6;
+    c.noteFlightTimer = 1.4;
+
+    // HARDCORE RULES-HORROR: Caught passing note during STARE or AI DOUBLE-FEINT!
+    if (c.teacherState === 'staring' || c.teacherState === 'feint') {
+      this.notesConfiscated += 1;
+      this.rulesViolations += 1;
+      c.caughtCount += 1;
+      c.noteOutcome = 'caught';
+      this.conduct = Math.max(0, this.conduct - 22);
+      this.face = Math.max(0, this.face - 20);
+      this.sanity = Math.max(0, this.sanity - 16);
+      this.suspicion = Math.min(100, this.suspicion + 28);
+      this.screenShake = 14;
+      this.triggerFlash('#ff1133', 0.62);
+      c.teacherAlertText = '🚨 RULE #2 VIOLATION! LOVE NOTE CONFISCATED! Calling parents NOW! (-22 Conduct, -20 Face)';
+      this.aiProfilerLog = `[AI PROFILER]: CAUGHT NOTE PASS! Confiscated ×${this.notesConfiscated} · Escalating Surveillance!`;
+      this.ai.recordOutcome('HALLWAY_CHATTER', 0.98, 'Confiscated underground love note!', this.elapsedSec);
+      this.pushToast('🚨 地下恋纸条当场被没收！违反守则 #2 — 班主任已截图发家长群！(-22 操行, -20 面子)', 'warn');
+      this.audioEvents.push('horror_stare');
+      return { ok: true, caught: true };
+    }
+
+    // SUCCESSFUL UNDERGROUND CIPHER! Melts VHS Analog Horror into 2.4s Golden Shinkai Warmth!
+    const note = SECRET_NOTES[this.notesPassed % SECRET_NOTES.length];
+    this.notesPassed += 1;
+    c.noteOutcome = 'sent';
+    c.lastNoteText = `${note.en} ${note.cn}`;
+    this.bond = Math.min(100, this.bond + 18);
+    this.sanity = Math.min(100, this.sanity + 16);
+    this.score += 185;
+    this.suspicion = Math.min(100, this.suspicion + 22);
+    this.romanceWarmthTimer = 2.4;
+    this.triggerFlash('#fef08a', 0.28);
+    c.teacherAlertText = `💌 SECRET NOTE REACHED LIN! (+18 ♥ Bond, +16 Sanity) — ${note.en}`;
+    this.aiProfilerLog = `[AI PROFILER]: Aisle movement logged (Suspicion ${Math.round(this.suspicion)}%) -> Arming DOUBLE-FEINT GLARE!`;
+    this.pushToast(`💌 Secret Note Delivered to Lin! (+18 ♥ Bond, +16 Sanity · AI Suspicion ${Math.round(this.suspicion)}%)`, 'win');
+    this.audioEvents.push('checkin');
+    return { ok: true, caught: false, note };
+  }
+
+  // Underground Romance Mechanic #2: 1-Second Secret Glance with Lin during 10:00 Broadcast Calisthenics ([L])!
+  triggerSecretGlance() {
+    if (this.status !== 'playing' || this.period.id !== 'calisthenics') return false;
+    const cal = this.calisthenics;
+    if (cal.glanceWindow > 0) {
+      cal.glanceWindow = 0;
+      cal.glancesLanded += 1;
+      this.bond = Math.min(100, this.bond + 14);
+      this.sanity = Math.min(100, this.sanity + 12);
+      this.score += 160;
+      this.suspicion = Math.min(100, this.suspicion + 10);
+      this.romanceWarmthTimer = 1.9;
+      this.triggerFlash('#fde68a', 0.24);
+      this.addFloater(this.player.x, 4.6, this.player.z, '♥ SECRET GLANCE! +14 Bond', '#fb7185');
+      this.pushToast('♥ Caught Lin’s secret smile across the red track! (+14 ♥ Bond, +12 Sanity, VHS melted!)', 'win');
+      this.audioEvents.push('checkin');
+      return true;
+    }
+    // Mis-timed glance gets spotted by discipline monitor!
+    this.conduct = Math.max(0, this.conduct - 8);
+    this.suspicion = Math.min(100, this.suspicion + 14);
+    this.rulesViolations += 1;
+    this.addFloater(this.player.x, 4.3, this.player.z, '⚠ MONITOR SPOTTED YOU! -8 Conduct', '#ff3b5c');
+    this.audioEvents.push('hit');
+    return false;
   }
 
   // ============================================================================
@@ -674,7 +813,13 @@ export class EightAmCampusGame {
     this.calisthenics.currentMove = nextMove;
     this.calisthenics.beatDuration = Math.max(1.7, 2.35 - this.day * 0.14);
     this.calisthenics.beatTimer = this.calisthenics.beatDuration;
-    this.calisthenics.feedbackText = `🎵 第 ${this.calisthenics.beatIndex + 1}/${this.calisthenics.totalBeats} 拍：按下 [${nextMove.label}] ${nextMove.cn}`;
+    // Open Lin's 1.65s Secret Glance window on Beats 2, 5, and 8!
+    if ([2, 5, 8].includes(this.calisthenics.beatIndex)) {
+      this.calisthenics.glanceWindow = 1.85;
+      this.calisthenics.feedbackText = `♥ LIN GLANCED BACK! Press [L] NOW — or [${nextMove.label}] ${nextMove.cn}`;
+    } else {
+      this.calisthenics.feedbackText = `🎵 Beat ${this.calisthenics.beatIndex + 1}/${this.calisthenics.totalBeats}: Press [${nextMove.label}] ${nextMove.cn}`;
+    }
   }
 
   setClassroomStudying(val) {
@@ -834,24 +979,36 @@ export class EightAmCampusGame {
       if (optionIndex === 0) {
         this.energy = Math.min(100, this.energy + 20);
         this.score += 130;
-        this.pushToast('😴 装睡过关！宿管手电扫过床铺没发现破绽 (+130 分, +20 精力)', 'win');
+        this.pushToast('😴 Obeyed Rule #3 — Dorm Aunty’s flashlight passed right over you (+130 pts, +20 Energy)', 'win');
       } else if (optionIndex === 1) {
-        this.addReadiness(16);
-        this.face = Math.min(100, this.face + 8);
-        this.conduct = Math.max(0, this.conduct - 10);
-        this.energy = Math.max(6, this.energy - 8);
-        this.pushToast('🔦 被窝打手电背了 3 页单词！(+16% 冲刺值, +8 家长面子, -10 操行分风险)', 'warn');
+        // Under-Blanket Secret Cipher Reply to Lin!
+        if (this.rng() < 0.68) {
+          this.bond = Math.min(100, this.bond + 22);
+          this.sanity = Math.min(100, this.sanity + 18);
+          this.score += 200;
+          this.romanceWarmthTimer = 2.2;
+          this.pushToast('💌 Under-Blanket Cipher Sent! Lin replied “See you in the sunset ♥” (+22 ♥ Bond, +18 Sanity!)', 'win');
+        } else {
+          this.conduct = Math.max(0, this.conduct - 22);
+          this.face = Math.max(0, this.face - 18);
+          this.sanity = Math.max(0, this.sanity - 12);
+          this.rulesViolations += 1;
+          this.notesConfiscated += 1;
+          this.pushToast('🚨 RULE #3 BROKEN! Phone glow caught by Dorm Aunty — Phone Confiscated & Parents Called! (-22 Conduct)', 'warn');
+          this.audioEvents.push('horror_stare');
+        }
       } else {
-        if (this.rng() < 0.58) {
+        if (this.rng() < 0.55) {
           this.sanity = Math.min(100, this.sanity + 24);
           this.score += 150;
-          this.pushToast('🥷 憋气踮脚成功溜去厕所！熬过了 23:30 熄灯禁令 (+150 分, +24 心态)', 'win');
+          this.pushToast('🥷 Sneaked past the corridor beam to the bathroom! (+150 pts, +24 Sanity)', 'win');
         } else {
           this.score = Math.max(0, this.score - 150);
-          this.conduct = Math.max(0, this.conduct - 15);
-          this.face = Math.max(0, this.face - 12);
-          this.sanity = Math.max(0, this.sanity - 10);
-          this.pushToast('🚨 在走廊被宿管手电抓了个现行！通知家长 (-150 分, -15 操行分, -12 面子!)', 'warn');
+          this.conduct = Math.max(0, this.conduct - 18);
+          this.face = Math.max(0, this.face - 14);
+          this.sanity = Math.max(0, this.sanity - 12);
+          this.rulesViolations += 1;
+          this.pushToast('🚨 RULE #3 BROKEN! Caught in Dorm Aunty’s flashlight beam (-18 Conduct, -14 Face!)', 'warn');
           this.audioEvents.push('horror_stare');
         }
       }
@@ -927,6 +1084,7 @@ export class EightAmCampusGame {
     }
 
     this.elapsedSec += safeDt;
+    if (this.romanceWarmthTimer > 0) this.romanceWarmthTimer = Math.max(0, this.romanceWarmthTimer - safeDt);
     this.screenShake = Math.max(0, this.screenShake - safeDt * 18);
     if (this.screenFlash.alpha > 0) this.screenFlash.alpha = Math.max(0, this.screenFlash.alpha - safeDt * 1.4);
 
@@ -959,18 +1117,36 @@ export class EightAmCampusGame {
     this.dayTimeLeft = this.periodTimer;
     this.horrorLevel = this.computeHorrorLevel();
 
-    // Loss checks
+    // Hardcore Rules-Horror Loss Endings (3/4 & 4/4)!
     if (this.conduct <= 0) {
       this.status = 'lost';
-      this.lossReason = '被叫家长停课：操行分归零——被班主任与宿管抓太多次了！';
+      this.lossReason = this.notesConfiscated > 0
+        ? 'RULE #2 EXPOSED: Confiscated underground romance notes triggered parent summons & suspension.'
+        : 'EXPELLED: Conduct dropped to 0 after repeated curfew & classroom rule violations.';
+      this.ending = {
+        id: 'romance_expelled',
+        isTrueEnding: false,
+        badge: '🚨 ENDING (3/4) · EXPOSED & EXPELLED',
+        titleEn: 'CONFISCATED — Parents Summoned to Office',
+        titleCn: '坏结局 · 地下恋曝光：纸条没收 · 请家长通报',
+        descEn: this.lossReason,
+        descCn: '你传递的秘密纸条与违纪记录被拍进了 CAM-04 档案，班主任连夜请家长来校——但你依然可以重开录像带，用更稳的时机躲过假动作抓拍！',
+      };
       this.audioEvents.push('lose');
-    } else if (this.energy <= 0) {
+    } else if (this.energy <= 0 || this.sanity <= 0) {
       this.status = 'lost';
-      this.lossReason = '趴在课桌上彻底晕倒：精力耗尽——记得在课堂抬头喘气、操场做操和食堂吃饭！';
-      this.audioEvents.push('lose');
-    } else if (this.sanity <= 0) {
-      this.status = 'lost';
-      this.lossReason = '高三心态彻底崩盘：压力爆表——记得做广播体操、喝妈妈热汤并及时按 [G] 顶住微信轰炸！';
+      this.lossReason = this.sanity <= 0
+        ? 'VHS TAPE REWINDING… Sanity collapsed under 05:30 pressure. Welcome back to Grade 13 (Day 1).'
+        : 'COLLAPSED AT DESK: Energy hit 0. The VHS tape rewinds you back to Day 1 · 05:30 AM.';
+      this.ending = {
+        id: 'grade13_tape_loop',
+        isTrueEnding: false,
+        badge: '📼 ENDING (4/4) · GRADE 13 TAPE LOOP',
+        titleEn: '◀◀ REWINDING… GRADE 13 REPEAT LOOP',
+        titleCn: '模拟恐怖坏结局 · 高四复读录像带死循环',
+        descEn: `${this.lossReason} Tip: Press [H] Mute & Breathe on WeChat pings or pass secret notes [L] to protect your Sanity!`,
+        descCn: '画面剧烈花屏并强制倒带回 DAY 1 · 05:30 AM。提示：收到窒息家长微信时按 [H] 静音守边界，或在安全空档按 [L] 传纸条回心态！',
+      };
       this.audioEvents.push('lose');
     }
   }
@@ -1182,6 +1358,8 @@ export class EightAmCampusGame {
     this.clockString = formatCampusClock(this.clockHour);
 
     const c = this.classroom;
+    if (c.noteCooldown > 0) c.noteCooldown = Math.max(0, c.noteCooldown - safeDt);
+    if (c.noteFlightTimer > 0) c.noteFlightTimer = Math.max(0, c.noteFlightTimer - safeDt);
     const holdingKey = this.activeKeys.has('Space') || this.activeKeys.has('KeyE') || c.isStudying;
     c.isStudying = holdingKey;
 
@@ -1192,63 +1370,85 @@ export class EightAmCampusGame {
       this.energy = Math.max(4, this.energy - 3.6 * this.mode.drainMult * safeDt);
       c.drowsiness = Math.min(100, c.drowsiness + 6.5 * safeDt);
     } else {
-      // Catching breath at desk recovers Energy & clears drowsiness—but risky if Head Teacher turns around!
       this.energy = Math.min(100, this.energy + 7.2 * safeDt);
-      this.sanity = Math.min(100, this.sanity + 3.4 * safeDt);
+      this.sanity = Math.min(100, this.sanity + 2.8 * safeDt);
       c.drowsiness = Math.max(0, c.drowsiness - 18 * safeDt);
     }
 
-    // Head Teacher AI Podium State Machine: Writing -> Chalk Stops Warning (1.05s) -> SUDDEN STARE!
+    // Anti-Romance Psychological AI Head Teacher State Machine:
+    // writing -> warning (chalk stops) -> [OPTIONAL DOUBLE-FEINT FAKE RELAX!] -> 180° CRIMSON GLARE!
     c.teacherTimer -= safeDt;
     if (c.teacherTimer <= 0) {
       if (c.teacherState === 'writing') {
         c.teacherState = 'warning';
-        c.teacherTimer = Math.max(0.85, 1.18 - this.day * 0.08);
-        c.teacherAlertText = '⚠️ 粉笔声骤停！日光灯管开始闪烁……班主任正在转身，快按住 [SPACE] 低头！';
+        c.teacherTimer = Math.max(0.75, 1.12 - this.day * 0.08 - (this.suspicion / 100) * 0.18);
+        c.teacherAlertText = '⚠️ RULE #1: CHALK STOPPED! Lights flickering green — HOLD [SPACE] NOW & DO NOT PASS NOTES!';
         this.audioEvents.push('chalk_stop');
       } else if (c.teacherState === 'warning') {
-        c.teacherState = 'staring';
-        c.teacherTimer = 2.25;
-        if (holdingKey) {
-          c.perfectFakes += 1;
-          this.ai.profile.stareFakeActs += 1;
-          this.score += 110;
-          c.deskFocusGain = Math.min(100, c.deskFocusGain + 7);
-          c.teacherAlertText = '🎭 屏息装作狂记笔记！后门那双眼睛和讲台红光缓缓移开了 (+110 分！)';
-          this.ai.recordOutcome('HALLWAY_CHATTER', 0.1, 'Fooled classroom teacher!', this.elapsedSec);
-          this.audioEvents.push('checkin');
+        // AI learns from your suspicion & fake-study rate to deploy a psychological DOUBLE-FEINT ambush!
+        const feintProb = this.suspicion >= 22 ? 0.48 : (c.perfectFakes >= 2 ? 0.35 : 0);
+        if (feintProb > 0 && c.feintCount < 2 && this.rng() < feintProb) {
+          c.teacherState = 'feint';
+          c.feintCount += 1;
+          c.teacherTimer = 0.72;
+          c.teacherAlertText = '👁️ [AI DOUBLE-FEINT!] He hesitated at the board—KEEP HOLDING [SPACE], IT’S A TRAP!';
+          this.aiProfilerLog = `[AI PROFILER]: Predicts early relax / note pass → Executing DOUBLE-FEINT!`;
+          this.audioEvents.push('chalk_stop');
         } else {
-          c.caughtCount += 1;
-          this.ai.profile.stareCaught += 1;
-          this.conduct = Math.max(0, this.conduct - 12);
-          this.face = Math.max(0, this.face - 6);
-          this.sanity = Math.max(0, this.sanity - 10);
-          this.screenShake = 9;
-          this.triggerFlash('#ff2244', 0.42);
-          c.teacherAlertText = '🚨 被盯死了！「第 4 排那个同学！抬着头看什么呢？！站起来！」(-12 操行分!)';
-          this.ai.recordOutcome('HALLWAY_CHATTER', 0.92, 'Caught daydreaming in class!', this.elapsedSec);
-          this.audioEvents.push('horror_stare');
+          this.triggerClassroomGlare(holdingKey);
         }
+      } else if (c.teacherState === 'feint') {
+        // SNAP 180° WITH ZERO EXTRA WARNING!
+        this.triggerClassroomGlare(holdingKey);
       } else {
         c.teacherState = 'writing';
-        c.teacherTimer = 2.6 + this.rng() * 1.8;
-        c.teacherAlertText = '班主任转回黑板写板书：按住 [SPACE] 狂刷模考分，或松手快速回精力！';
+        c.teacherTimer = 2.4 + this.rng() * 1.7;
+        c.teacherAlertText = 'Chalk writing… Hold [SPACE] to study, or risk [L] to slip Lin an underground note!';
       }
     } else if (c.teacherState === 'staring' && !holdingKey && c.teacherTimer < 1.85) {
-      // Continuously draining Conduct if you STILL refuse to look at your book during his glare!
-      this.conduct = Math.max(0, this.conduct - 6 * safeDt);
-      this.sanity = Math.max(0, this.sanity - 7 * safeDt);
+      this.conduct = Math.max(0, this.conduct - 7.5 * safeDt);
+      this.sanity = Math.max(0, this.sanity - 8.5 * safeDt);
     }
 
     if (this.periodTimer <= 0) {
-      this.pushToast('🔔 10:00 课间操铃响！全体走出教室，前往操场做广播体操！', 'win');
+      this.pushToast('🔔 10:00 Track Bell! Head outside for 12-Classmate Broadcast Calisthenics!', 'win');
       this.enterCalisthenics();
     }
   }
 
-  // PERIOD 3: 3D Red Track Ninth Broadcast Calisthenics Rhythm!
+  triggerClassroomGlare(holdingKey) {
+    const c = this.classroom;
+    c.teacherState = 'staring';
+    c.teacherTimer = 2.25;
+    if (holdingKey) {
+      c.perfectFakes += 1;
+      this.ai.profile.stareFakeActs += 1;
+      this.score += 115;
+      c.deskFocusGain = Math.min(100, c.deskFocusGain + 7);
+      c.teacherAlertText = '🎭 RULE #1 OBEYED! Head buried in WuSan — his crimson eyes sweep past you (+115 pts)';
+      this.aiProfilerLog = `[AI PROFILER]: Fast fake-study detected (${c.perfectFakes}×) → Shortening warning window!`;
+      this.ai.recordOutcome('HALLWAY_CHATTER', 0.1, 'Fooled classroom teacher!', this.elapsedSec);
+      this.audioEvents.push('checkin');
+    } else {
+      c.caughtCount += 1;
+      this.rulesViolations += 1;
+      this.ai.profile.stareCaught += 1;
+      this.conduct = Math.max(0, this.conduct - 16);
+      this.face = Math.max(0, this.face - 10);
+      this.sanity = Math.max(0, this.sanity - 13);
+      this.screenShake = 11;
+      this.triggerFlash('#ff1e3c', 0.52);
+      c.teacherAlertText = '🚨 RULE #1 BROKEN! “ROW 4! WHAT ARE YOU STARING AT?! STAND UP!” (-16 Conduct, -10 Face!)';
+      this.aiProfilerLog = `[AI PROFILER]: Caught head-up ×${c.caughtCount} → Logging to Podium Critique!`;
+      this.ai.recordOutcome('HALLWAY_CHATTER', 0.94, 'Caught daydreaming in class!', this.elapsedSec);
+      this.audioEvents.push('horror_stare');
+    }
+  }
+
+  // PERIOD 3: 3D Red Track Ninth Broadcast Calisthenics Rhythm + Secret Glance Window!
   stepCalisthenics(safeDt) {
     const cal = this.calisthenics;
+    if (cal.glanceWindow > 0) cal.glanceWindow = Math.max(0, cal.glanceWindow - safeDt);
     if (cal.poseTimer > 0) {
       cal.poseTimer -= safeDt;
       if (cal.poseTimer <= 0) cal.activePose = 'idle';
@@ -1258,8 +1458,8 @@ export class EightAmCampusGame {
     if (cal.beatTimer <= 0) {
       cal.misses += 1;
       cal.streak = 0;
-      this.conduct = Math.max(0, this.conduct - 3);
-      this.addFloater(this.player.x, 4.0, this.player.z, '❌ 慢了一拍！体委瞪了你一眼', '#fb923c');
+      this.conduct = Math.max(0, this.conduct - 4);
+      this.addFloater(this.player.x, 4.0, this.player.z, '❌ OFF BEAT! Monitor glared (-4 Conduct)', '#fb923c');
       this.audioEvents.push('hit');
       this.advanceCalisthenicsBeat();
     }

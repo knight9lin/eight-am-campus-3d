@@ -329,13 +329,39 @@ export class FamilyMessageSystem {
     const [msg] = this.stack.splice(idx, 1);
     this.totalReplied += 1;
     if (game) {
-      game.addReadiness(msg.resolveReadiness, `💪 顶住压力！+${msg.resolveReadiness}%`);
+      game.addReadiness(msg.resolveReadiness, `💪 Complied! +${msg.resolveReadiness}%`);
+      game.face = Math.min(100, (game.face || 60) + 4);
+      game.sanity = Math.max(2, game.sanity - 3);
       game.score += 65;
       game.player.speedBoostTime = Math.max(game.player.speedBoostTime, 2.8);
       game.addShockwave(game.player.x, game.player.z, '#10f5b2', 5.0);
       game.audioEvents.push('good');
     }
     return true;
+  }
+
+  // Healthy Boundary Choice ([H] Mute & Breathe): Protects Sanity & melts VHS noise at a slight Family Face cost!
+  muteByUid(game, uid = null) {
+    if (this.stack.length === 0) return false;
+    const idx = uid === null ? 0 : this.stack.findIndex(m => m.uid === uid);
+    if (idx === -1) return false;
+    this.stack.splice(idx, 1);
+    this.totalReplied += 1;
+    if (game) {
+      game.sanity = Math.min(100, game.sanity + 12);
+      game.face = Math.max(0, (game.face || 60) - 6);
+      game.score += 85;
+      if (typeof game.romanceWarmthTimer === 'number') {
+        game.romanceWarmthTimer = Math.max(game.romanceWarmthTimer, 1.4);
+      }
+      game.addFloater(game.player.x, 4.1, game.player.z, '🧘 BOUNDARY SET! +12 Sanity (-6 Face)', '#38e8ff');
+      game.audioEvents.push('checkin');
+    }
+    return true;
+  }
+
+  muteActive(game) {
+    return this.muteByUid(game, null);
   }
 
   replyActive(game) {

@@ -275,13 +275,13 @@ export class ClassroomAndSquad3D {
     }
   }
 
-  // 12 Uniformed 3D Classmates lined up in formation on the Red Track for Broadcast Calisthenics!
+  // 12 HD-2D Anime Paper-Standee Classmates (including Secret Crush Lin with golden glance halo!) on the Red Track!
   buildCalisthenicsSquad() {
-    const blueMat = new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.55 });
-    const whiteMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.55 });
-    const pantsMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.7 });
-    const skinMat = new THREE.MeshStandardMaterial({ color: 0xffe0c6, roughness: 0.65 });
-    const hairMat = new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.45 });
+    const loader = new THREE.TextureLoader();
+    const playerTex = loader.load('./assets/art/sprite_player.png');
+    playerTex.colorSpace = THREE.SRGBColorSpace;
+    const linTex = loader.load('./assets/art/sprite_crush_lin.png');
+    linTex.colorSpace = THREE.SRGBColorSpace;
 
     const offsets = [
       [-6.5, -3.2], [-3.2, -3.2], [3.2, -3.2], [6.5, -3.2],
@@ -290,32 +290,39 @@ export class ClassroomAndSquad3D {
     ];
     for (let i = 0; i < offsets.length; i++) {
       const [ox, oz] = offsets[i];
+      const isLin = (i === 1); // Front-left row: Secret Crush Lin!
       const mg = new THREE.Group();
       mg.position.set(ox, 0, 35 + oz);
-      mg.rotation.y = Math.PI; // Facing north toward track camera!
 
-      const legs = new THREE.Mesh(new THREE.CapsuleGeometry(0.28, 0.58, 6, 10), pantsMat);
-      legs.position.y = 0.52; legs.castShadow = true;
-      const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.36, 0.66, 6, 10), blueMat);
-      body.position.y = 1.38; body.castShadow = true;
-      const head = new THREE.Mesh(new THREE.SphereGeometry(0.4, 14, 10), skinMat);
-      head.position.y = 2.22;
-      const hair = new THREE.Mesh(new THREE.SphereGeometry(0.43, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.6), hairMat);
-      hair.position.set(0, 2.26, -0.04);
+      const h = isLin ? 3.35 : 3.4;
+      const w = h * (isLin ? (225 / 768) : (370 / 768));
+      const mat = new THREE.MeshStandardMaterial({
+        map: isLin ? linTex : playerTex,
+        transparent: true,
+        alphaTest: 0.42,
+        roughness: 0.68,
+        emissive: new THREE.Color(isLin ? 0x6b1025 : 0x000000),
+        emissiveIntensity: isLin ? 0.25 : 0,
+        side: THREE.DoubleSide,
+      });
+      const plane = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
+      plane.position.y = h * 0.5;
+      plane.castShadow = true;
+      mg.add(plane);
 
-      const armL = new THREE.Group();
-      armL.position.set(-0.46, 1.66, 0);
-      const aLm = new THREE.Mesh(new THREE.CapsuleGeometry(0.12, 0.52, 6, 8), whiteMat);
-      aLm.position.y = -0.26; armL.add(aLm);
+      let linHalo = null;
+      if (isLin) {
+        linHalo = new THREE.Mesh(
+          new THREE.RingGeometry(0.95, 1.38, 28),
+          new THREE.MeshBasicMaterial({ color: 0xfb7185, transparent: true, opacity: 0.45, side: THREE.DoubleSide })
+        );
+        linHalo.rotation.x = -Math.PI / 2;
+        linHalo.position.y = 0.08;
+        mg.add(linHalo);
+      }
 
-      const armR = new THREE.Group();
-      armR.position.set(0.46, 1.66, 0);
-      const aRm = new THREE.Mesh(new THREE.CapsuleGeometry(0.12, 0.52, 6, 8), whiteMat);
-      aRm.position.y = -0.26; armR.add(aRm);
-
-      mg.add(legs, body, head, hair, armL, armR);
       this.squadGroup.add(mg);
-      this.squadMembers.push({ group: mg, armL, armR, baseY: 0, idx: i });
+      this.squadMembers.push({ group: mg, plane, linHalo, isLin, baseY: 0, idx: i });
     }
   }
 
@@ -383,33 +390,36 @@ export class ClassroomAndSquad3D {
 
     if (isCalisthenics) {
       const pose = game.calisthenics.activePose;
-      let armZ = 0; let armX = 0; let jumpY = 0; let tiltZ = 0;
-      if (pose === 'arms_up') { armZ = 2.65; }
-      else if (pose === 'stretch_left') { armZ = 1.45; tiltZ = 0.26; }
-      else if (pose === 'stretch_right') { armZ = 1.45; tiltZ = -0.26; }
-      else if (pose === 'crouch') { armX = -1.3; jumpY = -0.35; }
-      else if (pose === 'jump') { armZ = 2.4; jumpY = 0.95; }
+      let scaleY = 1.0; let jumpY = 0; let tiltZ = 0;
+      if (pose === 'arms_up') { scaleY = 1.12; jumpY = 0.24; }
+      else if (pose === 'stretch_left') { tiltZ = 0.24; }
+      else if (pose === 'stretch_right') { tiltZ = -0.24; }
+      else if (pose === 'crouch') { scaleY = 0.80; }
+      else if (pose === 'jump') { scaleY = 1.08; jumpY = 1.05; }
 
-      // Synchronize ALL 12 uniformed classmates + Player Avatar into crisp unison calisthenics!
+      const camX = Math.sin(t * 0.35) * 4.5 + 7.5;
+      const camZ = 22.8;
+      const glanceActive = (game.calisthenics.glanceWindow || 0) > 0;
+
+      // Synchronize ALL 12 HD-2D anime standee classmates + Player in crisp rhythmic unison!
       for (const sm of this.squadMembers) {
-        sm.armL.rotation.z = -armZ;
-        sm.armR.rotation.z = armZ;
-        sm.armL.rotation.x = armX;
-        sm.armR.rotation.x = armX;
+        sm.group.rotation.y = Math.atan2(camX - sm.group.position.x, camZ - sm.group.position.z);
         sm.group.rotation.z = tiltZ;
+        sm.group.scale.y = scaleY;
         sm.group.position.y = Math.max(0, jumpY);
+        if (sm.isLin && sm.linHalo) {
+          sm.linHalo.material.color.setHex(glanceActive ? 0xfef08a : 0xfb7185);
+          sm.linHalo.material.opacity = glanceActive ? 0.92 : 0.42;
+          sm.linHalo.scale.setScalar(glanceActive ? 1.25 + Math.sin(t * 14) * 0.14 : 1.0);
+        }
       }
-      if (playerLeftArm && playerRightArm && playerRoot) {
-        playerLeftArm.rotation.z = -armZ;
-        playerRightArm.rotation.z = armZ;
-        playerLeftArm.rotation.x = armX;
-        playerRightArm.rotation.x = armX;
+      if (playerRoot) {
         playerRoot.position.y = Math.max(0, jumpY);
       }
 
       return {
-        pos: new THREE.Vector3(Math.sin(t * 0.35) * 4.5 + 7.5, 6.8, 22.8),
-        look: new THREE.Vector3(0, 1.75, 35.0),
+        pos: new THREE.Vector3(camX, 6.8, camZ),
+        look: new THREE.Vector3(0, 1.85, 35.0),
         fov: 48,
       };
     }

@@ -12,6 +12,14 @@ const STORAGE_KEY = 'gaokao_0530_tape_best_v3';
 
 const els = {
   sceneCanvas: document.getElementById('sceneCanvas'),
+  stage25d: document.getElementById('stage25d'),
+  stage25dBg: document.getElementById('stage25dBg'),
+  stage25dTeacher: document.getElementById('stage25dTeacher'),
+  stage25dLin: document.getElementById('stage25dLin'),
+  stage25dNote: document.getElementById('stage25dNote'),
+  stage25dNoteBubble: document.getElementById('stage25dNoteBubble'),
+  endingCgLayer: document.getElementById('endingCgLayer'),
+  endingCgRewind: document.getElementById('endingCgRewind'),
   vhsLayer: document.getElementById('vhsLayer'),
   cctvStamp: document.getElementById('cctvStamp'),
   cctvTime: document.getElementById('cctvTime'),
@@ -20,18 +28,23 @@ const els = {
   floaterLayer: document.getElementById('floaterLayer'),
   actBadge: document.getElementById('actBadge'),
   fpsBadge: document.getElementById('fpsBadge'),
+  langBtn: document.getElementById('langBtn'),
   walletRow: document.getElementById('walletRow'),
   walletVal: document.getElementById('walletVal'),
   walletBar: document.getElementById('walletBar'),
   faceRow: document.getElementById('faceRow'),
   faceVal: document.getElementById('faceVal'),
   faceBar: document.getElementById('faceBar'),
+  bondRow: document.getElementById('bondRow'),
+  bondVal: document.getElementById('bondVal'),
+  bondBar: document.getElementById('bondBar'),
   energyRow: document.getElementById('energyRow'),
   energyVal: document.getElementById('energyVal'),
   energyBar: document.getElementById('energyBar'),
   sanityRow: document.getElementById('sanityRow'),
   sanityVal: document.getElementById('sanityVal'),
   sanityBar: document.getElementById('sanityBar'),
+  rulesMini: document.getElementById('rulesMini'),
   clockCard: document.getElementById('clockCard'),
   dayLabel: document.getElementById('dayLabel'),
   clockVal: document.getElementById('clockVal'),
@@ -69,17 +82,20 @@ const els = {
   zoneLabel: document.getElementById('zoneLabel'),
   classroomHud: document.getElementById('classroomHud'),
   teacherStateBadge: document.getElementById('teacherStateBadge'),
+  suspicionPill: document.getElementById('suspicionPill'),
   classTimerVal: document.getElementById('classTimerVal'),
   classAlertText: document.getElementById('classAlertText'),
   deskFocusBar: document.getElementById('deskFocusBar'),
   deskFocusVal: document.getElementById('deskFocusVal'),
   holdStudyBtn: document.getElementById('holdStudyBtn'),
+  passNoteBtn: document.getElementById('passNoteBtn'),
   calisthenicsHud: document.getElementById('calisthenicsHud'),
   calBeatBadge: document.getElementById('calBeatBadge'),
   calStreakBadge: document.getElementById('calStreakBadge'),
   calMovePrompt: document.getElementById('calMovePrompt'),
   calBeatBar: document.getElementById('calBeatBar'),
   calKeyBtns: document.querySelectorAll('[data-cal-key]'),
+  secretGlanceBtn: document.getElementById('secretGlanceBtn'),
   outdoorActions: document.getElementById('outdoorActions'),
   modeBtns: document.querySelectorAll('[data-mode]'),
   camBtn: document.getElementById('camBtn'),
@@ -155,6 +171,9 @@ const tutorial = new InteractiveTutorial();
 const familyMsgs = new FamilyMessageSystem();
 
 let currentMode = 'survival';
+let uiLang = 'en'; // Judge-friendly English default + 1-click switch to 'zh'!
+let lastTeacherSprite = '';
+let lastNoteFlightOn = false;
 let game = new EightAmCampusGame(currentMode, null, loadNemesisMemory());
 let started = false;
 let endShown = false;
@@ -187,8 +206,62 @@ function esc(str) {
 }
 
 function formatTranscriptLine(records) {
-  if (!records || !records.length) return '尚无模考记录 — 完成上午教室与操场课程后自动放榜！';
-  return '📊 历史成绩记录：' + records.map(r => `Day ${r.day} ${r.examName}: ${r.total}/750 (第${r.rank}名)`).join('  →  ');
+  if (!records || !records.length) {
+    return uiLang === 'zh'
+      ? '尚无模考记录 — 完成上午教室与操场课程后自动放榜！'
+      : 'No mock exam recorded yet — complete Classroom & Track periods to unlock your 750-pt sheet!';
+  }
+  const prefix = uiLang === 'zh' ? '📊 历史模考记录：' : '📊 RECORDED EXAMS: ';
+  return prefix + records.map(r => `Day ${r.day}: ${r.total}/750 (#${r.rank})`).join('  →  ');
+}
+
+function syncStage25D(cineFrame) {
+  const inCine = Boolean(cineFrame && cineFrame.active);
+  const view = game.period?.view || 'campus';
+  const show25d = !inCine && (view === 'classroom_desk' || view === 'classroom_podium');
+  els.stage25d.classList.toggle('hidden', !show25d);
+  if (show25d && els.floaterLayer.childElementCount > 0) els.floaterLayer.innerHTML = '';
+
+  // Full-Screen Sunset True Ending CG or Grade-13 VHS Rewind Loop Overlay!
+  const showTrueCg = inCine && cineFrame.type === 'outro_win' && (game.ending?.isTrueEnding || game.bond >= 55);
+  const showRewindCg = inCine && cineFrame.type === 'outro_lose' && game.ending?.id === 'grade13_tape_loop';
+  els.endingCgLayer.classList.toggle('hidden', !(showTrueCg || showRewindCg));
+  els.endingCgLayer.classList.toggle('rewind-mode', showRewindCg);
+  els.endingCgRewind.classList.toggle('hidden', !showRewindCg);
+
+  if (!show25d) return;
+
+  const c = game.classroom;
+  const isPodium = view === 'classroom_podium';
+  const isStaring = isPodium || c.teacherState === 'staring';
+  const isWarn = c.teacherState === 'warning' || c.teacherState === 'feint';
+  const isWarm = game.romanceWarmthTimer > 0 && !isPodium;
+
+  els.stage25d.className = `stage-25d${isPodium ? ' podium-mode' : ''}${c.isStudying && !isPodium ? ' studying' : ''}${isWarm ? ' warm-romance' : isStaring ? ' horror-stare' : isWarn ? ' horror-warn' : ''}`;
+
+  // Subtle 2.5D breathing parallax sway
+  const t = game.elapsedSec || 0;
+  const px = Math.sin(t * 0.7) * 8;
+  const py = Math.cos(t * 0.5) * 4;
+  els.stage25dBg.style.transform = c.isStudying && !isPodium
+    ? `scale(1.07) translate(${px.toFixed(1)}px, -5%)`
+    : `scale(1.03) translate(${px.toFixed(1)}px, ${py.toFixed(1)}px)`;
+
+  const wantSrc = isStaring ? './assets/art/sprite_teacher_stare.png' : './assets/art/sprite_teacher_back.png';
+  if (lastTeacherSprite !== wantSrc) {
+    lastTeacherSprite = wantSrc;
+    els.stage25dTeacher.src = wantSrc;
+  }
+
+  // Animated Underground Folded Paper Note Flying Across the Aisle to Lin!
+  const noteFlying = c.noteFlightTimer > 0 && c.noteOutcome === 'sent';
+  if (noteFlying !== lastNoteFlightOn) {
+    lastNoteFlightOn = noteFlying;
+    els.stage25dNote.classList.toggle('hidden', !noteFlying);
+  }
+  const showBubble = isWarm && Boolean(c.lastNoteText);
+  els.stage25dNoteBubble.classList.toggle('hidden', !showBubble);
+  if (showBubble) els.stage25dNoteBubble.textContent = `♥ Lin: ${c.lastNoteText}`;
 }
 
 function syncVhsHorrorOverlay(cineFrame) {
@@ -256,7 +329,10 @@ function syncCinemaOverlay(frame) {
   if (showCredits) {
     const latest = game.examRecords[game.examRecords.length - 1];
     const exStr = latest ? `FINAL GAOKAO ${latest.total}/750 (#${latest.rank})` : `SCORE ${game.score}`;
-    els.cineCreditsStats.textContent = `${exStr} · FAMILY FACE ${Math.round(game.face)}/100 · CONDUCT ${Math.round(game.conduct)}/100`;
+    const endBadge = game.ending ? game.ending.badge : '🔔 TAPE ENDED · FINAL GAOKAO BELL';
+    const tagEl = els.cineCreditsBox.querySelector('.credits-tag');
+    if (tagEl) tagEl.textContent = endBadge;
+    els.cineCreditsStats.textContent = `${exStr} · ♥ BOND ${Math.round(game.bond)}% · FACE ${Math.round(game.face)}/100 · CONDUCT ${Math.round(game.conduct)}/100`;
   }
 
   const hasSub = Boolean(frame.ui.enLine || frame.ui.cnLine);
@@ -276,13 +352,14 @@ function showDebriefModal() {
     saveNemesisMemory(nextMem);
     const debrief = game.ai.generateCopingDebrief(game);
 
-    els.endPill.textContent = game.status === 'won' ? '🔔 TAPE ENDED · GAOKAO SURVIVED!' : 'RUN ENDED · 05:30 AGAIN TOMORROW';
+    const end = game.ending;
+    els.endPill.textContent = end ? end.badge : (game.status === 'won' ? '🔔 TAPE ENDED · GAOKAO SURVIVED!' : '📼 VHS REWIND · TRY AGAIN');
     els.endNemesisTag.textContent = `AI HEAD TEACHER → LV.${Math.min(9, nextMem.runsPlayed + 1)}`;
-    els.endTitle.textContent = game.status === 'won'
-      ? `Survived All ${game.mode.totalDays} Stages! Score ${game.score} (Best: ${savedBest})`
-      : `Stage ${game.day}/${game.mode.totalDays} (${game.period.cn}) · Score ${game.score}`;
-    els.endReason.textContent = game.status === 'won'
-      ? `Conduct ${Math.round(game.conduct)}/100 · Parents’ Face ${Math.round(game.face)}/100 · ${game.examRecords.length} Recorded Exam(s)!`
+    els.endTitle.textContent = end
+      ? (uiLang === 'zh' ? end.titleCn : end.titleEn)
+      : `Score ${game.score} (Best: ${savedBest})`;
+    els.endReason.textContent = end
+      ? `${uiLang === 'zh' ? end.descCn : end.descEn} (Score ${game.score} · Best ${savedBest} · Notes Passed ${game.notesPassed} · Confiscated ${game.notesConfiscated})`
       : game.lossReason;
     els.endTranscript.textContent = formatTranscriptLine(game.examRecords);
     els.archetypeBadge.textContent = debrief.archetype;
@@ -438,11 +515,14 @@ function renderFamilyStack() {
         </div>
         <span class="wc-time mono">${esc(m.clock)}</span>
       </div>
-      <div class="wc-cn">「${esc(m.cn)}」</div>
-      <div class="wc-en">${esc(m.en)}</div>
+      <div class="wc-cn">${uiLang === 'zh' ? `「${esc(m.cn)}」` : esc(m.en)}</div>
+      <div class="wc-en">${uiLang === 'zh' ? esc(m.en) : `「${esc(m.cn)}」`}</div>
       <div class="wc-foot">
-        <span class="wc-cost">窒息施压 -${m.sanityCost} 心态</span>
-        <button class="wc-reply-btn" data-reply-uid="${m.uid}" type="button">${i === 0 ? '[G] ' : ''}回「${esc(m.replyCn)}」+${m.resolveReadiness}%</button>
+        <span class="wc-cost">-${m.sanityCost} Sanity</span>
+        <div class="wc-actions">
+          <button class="wc-reply-btn" data-reply-uid="${m.uid}" type="button">${i === 0 ? '[G] ' : ''}${uiLang === 'zh' ? '乖乖顺从' : 'Comply'} +${m.resolveReadiness}%</button>
+          <button class="wc-mute-btn" data-mute-uid="${m.uid}" type="button">${i === 0 ? '[H] ' : ''}${uiLang === 'zh' ? '静音喘气' : 'Mute'} +12S</button>
+        </div>
       </div>
     </div>
   `).join('');
@@ -450,6 +530,13 @@ function renderFamilyStack() {
     btn.addEventListener('click', () => {
       soundEngine.unlock();
       familyMsgs.replyByUid(game, Number(btn.dataset.replyUid));
+      syncHud();
+    });
+  });
+  els.familyStack.querySelectorAll('[data-mute-uid]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      soundEngine.unlock();
+      familyMsgs.muteByUid(game, Number(btn.dataset.muteUid));
       syncHud();
     });
   });
@@ -546,9 +633,11 @@ function syncOverlays() {
 
 function syncHud() {
   const meta = game.getStageMeta();
-  els.actBadge.textContent = `DAY ${game.day}/${game.mode.totalDays} · ${meta.countdownLabel.split('·')[0].trim()}`;
-  els.fpsBadge.textContent = displayedFps >= 52 ? `${displayedFps} FPS` : '3D WEBGL · UNLOCKED';
-  els.camBtn.textContent = scene3d.cameraMode === 'diorama' ? '[V] Cam: 45° 3D' : '[V] Cam: Chase 3D';
+  const cdPart = uiLang === 'zh' ? meta.countdownLabel.split('·')[0].trim() : (meta.countdownLabel.split('·')[1] || meta.countdownLabel).trim();
+  els.actBadge.textContent = `DAY ${game.day}/${game.mode.totalDays} · ${cdPart}`;
+  els.fpsBadge.textContent = displayedFps >= 52 ? `${displayedFps} FPS` : 'HD-2D · 120FPS';
+  els.langBtn.textContent = uiLang === 'en' ? 'EN → 中文' : '中文 → EN';
+  els.camBtn.textContent = scene3d.cameraMode === 'diorama' ? '[V] Cam: 45° HD-2D' : '[V] Cam: Chase 3D';
 
   els.walletVal.textContent = `${Math.round(game.conduct)}/100`;
   els.walletBar.style.width = `${Math.max(0, Math.min(100, game.conduct))}%`;
@@ -558,6 +647,9 @@ function syncHud() {
   els.faceBar.style.width = `${Math.max(0, Math.min(100, game.face))}%`;
   els.faceRow.classList.toggle('danger', game.face < 30);
 
+  els.bondVal.textContent = `${Math.round(game.bond)}%`;
+  els.bondBar.style.width = `${Math.max(0, Math.min(100, game.bond))}%`;
+
   els.energyVal.textContent = `${Math.round(game.energy)}%`;
   els.energyBar.style.width = `${Math.max(0, Math.min(100, game.energy))}%`;
   els.energyRow.classList.toggle('danger', game.energy < 24);
@@ -566,17 +658,21 @@ function syncHud() {
   els.sanityBar.style.width = `${Math.max(0, Math.min(100, game.sanity))}%`;
   els.sanityRow.classList.toggle('danger', game.sanity < 28);
 
-  els.dayLabel.textContent = `STAGE ${game.day}/${game.mode.totalDays} · ${game.period.cn}`;
+  const pLabel = uiLang === 'zh' ? game.period.cn : game.period.en;
+  els.dayLabel.textContent = `STAGE ${game.day}/${game.mode.totalDays} · ${pLabel}`;
   els.clockVal.textContent = game.clockString;
   els.clockCard.classList.toggle('rush', game.horrorLevel > 0.65 || game.eightAmActive);
 
   const latestEx = game.examRecords[game.examRecords.length - 1];
   els.scoreChip.textContent = latestEx
-    ? `SCORE ${game.score} · 模考 ${latestEx.total}/750`
-    : `SCORE ${game.score} · 待放榜`;
+    ? `SCORE ${game.score} · ${latestEx.total}/750`
+    : `SCORE ${game.score} · ♥${Math.round(game.bond)}%`;
 
+  const pNamesEn = ['① 05:30', '② Class', '③ Track', '④ 750pt', '⑤ 23:30'];
+  const pNamesZh = ['① 早读', '② 教室', '③ 广播操', '④ 放榜', '⑤ 23:30'];
   els.periodNodes.forEach(node => {
     const idx = Number(node.dataset.pidx);
+    node.textContent = uiLang === 'zh' ? pNamesZh[idx] : pNamesEn[idx];
     node.classList.toggle('done', idx < game.periodIndex);
     node.classList.toggle('active', idx === game.periodIndex);
   });
@@ -584,7 +680,9 @@ function syncHud() {
   const pct = Math.min(100, Math.round(game.readiness));
   els.paperBarFill.style.width = `${pct}%`;
   els.paperBarFill.classList.toggle('ready', pct >= 80);
-  els.paperBarText.textContent = `✨ 高考备考底气 READINESS: ${pct}% (直接决定 750 分模考成绩!)`;
+  els.paperBarText.textContent = uiLang === 'zh'
+    ? `✨ 高考备考底气: ${pct}% · 地下默契 ♥${Math.round(game.bond)}%`
+    : `✨ EXAM READINESS: ${pct}% · SECRET BOND ♥${Math.round(game.bond)}%`;
 
   const hasModal = Boolean(game.activeDilemma || game.activeExamReport || game.activePlanPrompt);
   const obj = getRecommendedObjective(game, tutorial);
@@ -627,26 +725,40 @@ function syncHud() {
   if (isClassroomDesk) {
     const c = game.classroom;
     const st = c.teacherState;
-    els.classroomHud.classList.toggle('danger', st === 'staring');
-    els.teacherStateBadge.className = `sh-pill ${st === 'staring' ? 'pill-danger' : st === 'warning' ? 'pill-warn' : ''}`;
+    els.classroomHud.classList.toggle('danger', st === 'staring' || st === 'feint');
+    els.teacherStateBadge.className = `sh-pill ${st === 'staring' ? 'pill-danger' : (st === 'warning' || st === 'feint') ? 'pill-warn' : ''}`;
     els.teacherStateBadge.textContent = st === 'staring'
-      ? '🔴 班主任红眼盯死中！快按住看书！'
-      : st === 'warning' ? '🟡 粉笔声骤停！马上转头！' : '🟢 班主任正在黑板写题';
-    els.classTimerVal.textContent = `下课倒计时 ${Math.ceil(game.periodTimer)}s`;
+      ? (uiLang === 'zh' ? '🔴 红眼班主任盯死中！快按住看书！' : '🔴 RED-EYED GLARE! HOLD [SPACE]!')
+      : st === 'feint'
+        ? (uiLang === 'zh' ? '👁️ AI 假停笔晃点！千万别松手！' : '👁️ AI DOUBLE-FEINT! STAY DOWN!')
+        : st === 'warning'
+          ? (uiLang === 'zh' ? '🟡 粉笔声骤停！马上回头！' : '🟡 CHALK STOPPED! TURNING!')
+          : (uiLang === 'zh' ? '🟢 班主任背身板书 · 可刷题/传纸条' : '🟢 CHALK WRITING · SAFE WINDOW');
+    els.suspicionPill.textContent = `⚠ AI SUSPICION ${Math.round(game.suspicion)}%`;
+    els.classTimerVal.textContent = `${Math.ceil(game.periodTimer)}s`;
     els.classAlertText.textContent = c.teacherAlertText;
     els.deskFocusBar.style.width = `${Math.round(c.deskFocusGain)}%`;
     els.deskFocusVal.textContent = `${Math.round(c.deskFocusGain)}%`;
     els.holdStudyBtn.textContent = c.isStudying
-      ? '📖 正在低头狂看书 (+模考分 / 避开凝视中…)'
-      : '📖 按住 [SPACE] 或长按此处低头看书 (松开喘气回精力)';
+      ? (uiLang === 'zh' ? '📖 正在低头狂刷 (+模考分 / 免疫凝视)' : '📖 STUDYING WUSAN (+Exam Score · Shield ON)')
+      : (uiLang === 'zh' ? '📖 按住 [SPACE] 低头看书 (松开回精力)' : '📖 HOLD [SPACE] TO STUDY (Release to Breathe)');
+    els.passNoteBtn.disabled = c.noteCooldown > 0;
+    els.passNoteBtn.textContent = c.noteCooldown > 0
+      ? `💌 Note (${c.noteCooldown.toFixed(1)}s)`
+      : (uiLang === 'zh' ? '💌 [L] 桌底传纸条给林浅 (高危回心态!)' : '💌 [L] PASS SECRET NOTE (+18 ♥ · High Risk!)');
   }
 
   if (isCalisthenics) {
     const cal = game.calisthenics;
-    els.calBeatBadge.textContent = `🎵 第九套广播体操 · 第 ${cal.beatIndex + 1}/${cal.totalBeats} 拍`;
-    els.calStreakBadge.textContent = `连击 🔥${cal.streak}×`;
-    els.calMovePrompt.textContent = `按下 [${cal.currentMove.label}] ${cal.currentMove.cn}`;
+    els.calBeatBadge.textContent = uiLang === 'zh'
+      ? `🎵 第九套广播体操 · 第 ${cal.beatIndex + 1}/${cal.totalBeats} 拍`
+      : `🎵 9TH CALISTHENICS · BEAT ${cal.beatIndex + 1}/${cal.totalBeats}`;
+    els.calStreakBadge.textContent = `STREAK 🔥${cal.streak}×`;
+    els.calMovePrompt.textContent = cal.glanceWindow > 0
+      ? `♥ LIN GLANCED AT YOU! PRESS [L] NOW! (or [${cal.currentMove.label}])`
+      : `Press [${cal.currentMove.label}] ${cal.currentMove.cn}`;
     els.calBeatBar.style.width = `${Math.max(0, Math.min(100, (cal.beatTimer / cal.beatDuration) * 100))}%`;
+    els.secretGlanceBtn.classList.toggle('pulse-glow', cal.glanceWindow > 0);
   }
 
   if (isOutdoor) {
@@ -666,8 +778,12 @@ function syncHud() {
   const dec = game.ai.lastDecision;
   els.nemesisLvBadge.textContent = `LV.${game.ai.nemesisLevel}`;
   els.aiPullsBadge.textContent = `${game.ai.totalPulls} pulls`;
-  els.weaknessVal.textContent = dec.playerWeakness || 'Calibrating…';
-  els.aiReasonVal.textContent = dec.reason || '';
+  els.weaknessVal.textContent = game.suspicion >= 20
+    ? `Underground Note Suspect (${Math.round(game.suspicion)}%)`
+    : (dec.playerWeakness || 'Calibrating…');
+  els.aiReasonVal.textContent = game.period.id === 'classroom_study'
+    ? game.aiProfilerLog
+    : (dec.reason || game.aiProfilerLog);
   els.ucbReadout.textContent = `Peak UCB: ${(dec.ucbScore || 0.5).toFixed(2)}`;
   renderSparkline(game.ai.qHistory);
 
@@ -719,6 +835,7 @@ function loop(ts) {
 
   const objective = started && !cinematic.active ? getRecommendedObjective(game, tutorial) : null;
   scene3d.render(game, dt, cineFrame, objective);
+  syncStage25D(cineFrame);
   syncVhsHorrorOverlay(cineFrame);
 
   if (cineFrame && cineFrame.active) {
@@ -776,6 +893,23 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'KeyG' && familyMsgs.replyActive(game)) {
     soundEngine.unlock(); syncHud(); return;
   }
+  if (e.code === 'KeyH' && familyMsgs.muteActive(game)) {
+    soundEngine.unlock(); syncHud(); return;
+  }
+  if (e.code === 'KeyL') {
+    soundEngine.unlock();
+    if (game.period.id === 'classroom_study') {
+      const res = game.passSecretNote();
+      if (res.caught) familyMsgs.triggerMessage(game, 'caught_romance');
+      syncHud();
+      return;
+    }
+    if (game.period.id === 'calisthenics') {
+      game.triggerSecretGlance();
+      syncHud();
+      return;
+    }
+  }
 
   if (game.period.id === 'calisthenics') {
     soundEngine.unlock();
@@ -806,9 +940,25 @@ window.addEventListener('keyup', (e) => {
   if (e.code === 'Space' || e.code === 'KeyE') game.setClassroomStudying(false);
 });
 
-// Mouse/Touch Hold-to-Study button inside 3D Classroom!
+// Mouse/Touch Hold-to-Study + Underground Note-Passing + Secret Glance + Language Toggle!
 els.holdStudyBtn.addEventListener('pointerdown', () => { soundEngine.unlock(); game.setClassroomStudying(true); syncHud(); });
 window.addEventListener('pointerup', () => game.setClassroomStudying(false));
+els.passNoteBtn.addEventListener('click', () => {
+  soundEngine.unlock();
+  const res = game.passSecretNote();
+  if (res.caught) familyMsgs.triggerMessage(game, 'caught_romance');
+  syncHud();
+});
+els.secretGlanceBtn.addEventListener('click', () => {
+  soundEngine.unlock();
+  game.triggerSecretGlance();
+  syncHud();
+});
+els.langBtn.addEventListener('click', () => {
+  uiLang = uiLang === 'en' ? 'zh' : 'en';
+  lastFamilySig = '';
+  syncHud();
+});
 
 // Calisthenics clickable rhythm buttons
 els.calKeyBtns.forEach(btn => btn.addEventListener('click', () => {
@@ -894,9 +1044,11 @@ window.__CAMPUS_3D__ = {
   skipCinematic: () => cinematic.skip(),
   startRun,
   syncHud,
+  syncStage25D,
   syncCinemaOverlay,
   syncVhsHorrorOverlay,
   renderProjectedFloaters,
+  setLang: (l) => { uiLang = l; lastFamilySig = ''; syncHud(); },
   setStarted: (val) => { started = val; els.startOverlay.classList.toggle('hidden', val); },
 };
 

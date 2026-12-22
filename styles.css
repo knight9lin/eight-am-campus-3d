@@ -138,6 +138,220 @@ html, body {
 .fill-rose { background: linear-gradient(90deg, #e11d48, #fb7185); }
 .fill-gold { background: linear-gradient(90deg, #d97706, var(--gold)); }
 .fill-violet { background: linear-gradient(90deg, #7c3aed, #f472b6); }
+.fill-pink { background: linear-gradient(90deg, #ec4899, #fb7185); }
+
+.lang-pill {
+  font-size: 9.5px;
+  font-weight: 900;
+  color: #fde68a;
+  background: rgba(251, 191, 36, 0.16);
+  border: 1px solid rgba(251, 191, 36, 0.55);
+  border-radius: 4px;
+  padding: 1px 6px;
+  cursor: pointer;
+}
+.lang-pill:hover { background: rgba(251, 191, 36, 0.32); }
+
+.rules-mini {
+  margin-top: 8px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: rgba(26, 6, 12, 0.78);
+  border: 1px solid rgba(255, 59, 92, 0.45);
+  font-size: 9.5px;
+  color: #fecdd3;
+  line-height: 1.38;
+}
+.rm-head {
+  font-weight: 900;
+  color: #ff6b86;
+  letter-spacing: 0.04em;
+  margin-bottom: 2px;
+}
+
+/* True 2.5D Multi-Layer Parallax Illustrated Classroom Stage (Periods 2 & 4!) */
+.stage-25d {
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  overflow: hidden;
+  background: #0a0f18;
+  pointer-events: none;
+}
+.stage-25d-bg {
+  position: absolute;
+  inset: -4%;
+  background: url("./assets/art/classroom_25d_bg.jpg") center 46% / cover no-repeat;
+  transition: transform 0.25s ease-out, filter 0.22s ease;
+}
+.stage-25d.studying .stage-25d-bg {
+  transform: scale(1.06) translateY(-4.5%);
+  filter: brightness(0.84) saturate(0.95);
+}
+.stage-25d.horror-warn .stage-25d-bg {
+  filter: hue-rotate(48deg) saturate(0.65) contrast(1.18) brightness(0.76);
+}
+.stage-25d.horror-stare .stage-25d-bg {
+  filter: hue-rotate(85deg) saturate(0.52) contrast(1.36) brightness(0.60);
+  animation: fluorFlicker 0.22s steps(2) infinite;
+}
+.stage-25d.warm-romance .stage-25d-bg {
+  filter: saturate(1.32) brightness(1.12) sepia(0.18) !important;
+  animation: none !important;
+}
+@keyframes fluorFlicker {
+  0% { opacity: 1; }
+  50% { opacity: 0.84; }
+  100% { opacity: 0.96; }
+}
+.stage-25d-warmth {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background: radial-gradient(circle at 26% 62%, rgba(254, 240, 138, 0.52), rgba(251, 146, 60, 0.20) 48%, transparent 74%);
+  mix-blend-mode: screen;
+  transition: opacity 0.35s ease;
+}
+.stage-25d.warm-romance .stage-25d-warmth { opacity: 1; }
+.stage-25d-horror {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background: radial-gradient(circle at 50% 42%, rgba(16, 185, 129, 0.08) 18%, rgba(4, 18, 16, 0.72) 100%);
+  transition: opacity 0.22s ease;
+}
+.stage-25d.horror-warn .stage-25d-horror { opacity: 0.55; }
+.stage-25d.horror-stare .stage-25d-horror { opacity: 0.92; }
+.stage-25d.warm-romance .stage-25d-horror { opacity: 0 !important; }
+.stage-25d-gaze {
+  position: absolute;
+  left: 50%;
+  top: 22%;
+  width: 64vw;
+  height: 70vh;
+  transform: translateX(-50%);
+  opacity: 0;
+  background: radial-gradient(ellipse at 50% 18%, rgba(255, 24, 64, 0.44), rgba(255, 24, 64, 0.14) 45%, transparent 74%);
+  transition: opacity 0.16s ease;
+}
+.stage-25d.horror-stare .stage-25d-gaze { opacity: 1; }
+.stage-25d-teacher {
+  position: absolute;
+  left: 50%;
+  bottom: 24%;
+  height: 46vh;
+  transform: translateX(-50%);
+  filter: drop-shadow(0 18px 24px rgba(0, 0, 0, 0.72));
+  transition: transform 0.18s cubic-bezier(0.2, 1.3, 0.4, 1), height 0.25s ease, bottom 0.25s ease, filter 0.18s ease;
+}
+.stage-25d.horror-stare .stage-25d-teacher {
+  height: 55vh;
+  bottom: 22%;
+  filter: drop-shadow(0 0 28px rgba(255, 20, 60, 0.78)) contrast(1.16);
+}
+.stage-25d.podium-mode .stage-25d-teacher {
+  height: 44vh;
+  bottom: 34%;
+  filter: drop-shadow(0 0 28px rgba(255, 20, 60, 0.88)) contrast(1.18);
+}
+.stage-25d-lin {
+  position: absolute;
+  left: 23%;
+  bottom: 10%;
+  height: 44vh;
+  filter: drop-shadow(0 14px 20px rgba(0, 0, 0, 0.65));
+  transition: transform 0.28s ease, filter 0.28s ease, opacity 0.25s ease;
+}
+.stage-25d.warm-romance .stage-25d-lin {
+  transform: scale(1.06) translateX(12px);
+  filter: drop-shadow(0 0 26px rgba(254, 240, 138, 0.85));
+}
+.stage-25d.podium-mode .stage-25d-lin { opacity: 0.28; }
+.stage-25d-note {
+  position: absolute;
+  left: 46%;
+  bottom: 28%;
+  font-size: 40px;
+  filter: drop-shadow(0 6px 14px rgba(254, 240, 138, 0.9));
+  animation: noteArc 1.2s ease-out forwards;
+}
+@keyframes noteArc {
+  0% { transform: translate(0, 40px) scale(0.7) rotate(-14deg); opacity: 0; }
+  25% { opacity: 1; }
+  100% { transform: translate(-20vw, -8vh) scale(1.15) rotate(12deg); opacity: 0; }
+}
+.stage-25d-note-bubble {
+  position: absolute;
+  left: 416px;
+  bottom: 53%;
+  max-width: 360px;
+  background: rgba(255, 251, 235, 0.96);
+  color: #1e293b;
+  border: 2.5px solid #fb7185;
+  border-radius: 12px;
+  padding: 9px 14px;
+  font-size: 12.5px;
+  font-weight: 800;
+  box-shadow: 0 10px 26px rgba(0,0,0,0.48);
+  z-index: 6;
+}
+.stage-25d-deskbook {
+  position: absolute;
+  left: 50%;
+  bottom: -24vh;
+  transform: translateX(-50%);
+  width: min(460px, 56vw);
+  transition: bottom 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.stage-25d.studying .stage-25d-deskbook { bottom: 138px; }
+.db-page {
+  background: linear-gradient(180deg, #fefce8, #f1f5f9);
+  color: #0f172a;
+  border: 3px solid #94a3b8;
+  border-radius: 10px 10px 0 0;
+  padding: 12px 18px;
+  text-align: center;
+  box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.55);
+}
+.db-page strong { display: block; font-size: 16px; color: #b91c1c; }
+.db-page span { font-size: 11px; font-weight: 800; color: #475569; }
+
+/* Full-Screen Sunset True Ending CG & VHS Rewind Layer */
+.ending-cg-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 22;
+  pointer-events: none;
+  overflow: hidden;
+}
+.ending-cg-bg {
+  position: absolute;
+  inset: -3%;
+  background: url("./assets/art/sunset_true_ending_cg.jpg") center / cover no-repeat;
+  animation: kenBurnsCg 14s ease-out forwards;
+}
+@keyframes kenBurnsCg {
+  from { transform: scale(1.0); }
+  to { transform: scale(1.08); }
+}
+.ending-cg-layer.rewind-mode .ending-cg-bg {
+  filter: grayscale(0.85) hue-rotate(95deg) contrast(1.7) brightness(0.42);
+  animation: vhsJitter 0.12s steps(2) infinite;
+}
+.ending-cg-rewind {
+  position: absolute;
+  top: 86px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(15, 6, 12, 0.90);
+  border: 2px solid #ff2244;
+  color: #fecdd3;
+  font-size: 18px;
+  font-weight: 900;
+  padding: 8px 22px;
+  border-radius: 8px;
+  letter-spacing: 0.08em;
+}
 
 /* Extreme-Contrast Analog Horror VHS / CRT Scanline + CCTV Watermark Layer */
 .vhs-layer {
@@ -178,7 +392,7 @@ html, body {
 }
 .vhs-cctv {
   position: absolute;
-  top: 252px;
+  top: 344px;
   left: 14px;
   font-size: 10.5px;
   font-weight: 900;
@@ -245,7 +459,22 @@ html, body {
 .sh-alert { font-size: 12.5px; font-weight: 800; color: #f8fafc; margin-bottom: 6px; }
 .sh-bar-row { display: flex; align-items: center; gap: 8px; font-size: 11px; font-weight: 800; color: var(--ink-soft); margin-bottom: 8px; }
 .sh-bar { flex: 1; height: 8px; margin-top: 0; }
-.sh-actions { display: flex; justify-content: center; }
+.sh-actions { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; }
+.sh-susp { font-size: 10.5px; font-weight: 900; color: #fda4af; background: rgba(159, 18, 57, 0.45); border: 1px solid rgba(251, 113, 133, 0.55); padding: 2px 8px; border-radius: 5px; }
+.btn-pink { background: linear-gradient(135deg, #db2777, #f43f5e); border-color: #fda4af; color: #fff; }
+.btn-pink.pulse-glow { box-shadow: 0 0 22px rgba(251, 113, 133, 0.92), 2px 2px 0 #05070d; transform: scale(1.04); }
+.wc-actions { display: flex; gap: 5px; }
+.wc-mute-btn {
+  border: 1.5px solid #0284c7;
+  background: #e0f2fe;
+  color: #0369a1;
+  font-size: 10px;
+  font-weight: 900;
+  padding: 3px 7px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.wc-mute-btn:hover { background: #bae6fd; }
 .cal-prompt { font-size: 17px; font-weight: 900; color: #fde68a; text-align: center; margin: 4px 0 6px; }
 .cal-keys { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin-top: 8px; }
 

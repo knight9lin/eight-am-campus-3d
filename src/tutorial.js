@@ -102,14 +102,14 @@ export function getRecommendedObjective(game, tutorial = null) {
       zoneId: null, x: null, z: null,
       color: isDanger ? '#ff3b5c' : '#38e8ff',
       text: isDanger
-        ? '🚨 粉笔停了！立刻按住 [SPACE] 低头看书，别被红眼班主任盯死！'
-        : '📖 08:00 教室自习：按住 [SPACE] 低头看书涨模考分，松开抬头回精力！',
+        ? '🚨 RULE #1: CHALK STOPPED! HOLD [SPACE] NOW — DO NOT PASS NOTES!'
+        : '📖 08:00 CLASSROOM: Hold [SPACE] to study · Risk [L] to pass Lin a secret note!',
     };
   }
   if (game.period.id === 'calisthenics') {
     return {
       zoneId: null, x: null, z: null,
-      color: '#10f5b2',
+      color: game.calisthenics.glanceWindow > 0 ? '#fb7185' : '#10f5b2',
       text: game.calisthenics.feedbackText,
     };
   }
@@ -117,31 +117,30 @@ export function getRecommendedObjective(game, tutorial = null) {
     return {
       zoneId: null, x: null, z: null,
       color: '#ff3b5c',
-      text: '📋 14:30 模考放榜：查看你的 750 分成绩单并回应讲台上的班主任！',
+      text: '📋 14:30 EXAM RANKING: Review your 750-pt transcript & answer the Head Teacher!',
     };
   }
   if (game.period.id === 'dorm_curfew') {
     return {
       zoneId: 'dorm', x: null, z: null,
       color: '#a78bfa',
-      text: '🔦 23:30 宿舍断电夜视：遵守宿舍守则，做出你的熄灯潜行抉择！',
+      text: '🔦 RULE #3 · 23:30 LIGHTS-OUT: Survive Dorm Aunty’s flashlight sweep!',
     };
   }
 
-  // Morning Sprint outdoor campus
   const exam = getLandmarkById('exam');
   if (tutorial && tutorial.active && tutorial.stepIndex === 0) {
     return {
       zoneId: 'exam', x: exam.pad.x, z: exam.pad.z, color: '#fbbf24',
-      text: '🧭 第 1 步：冲进正北方「高三教学楼」赶 05:30 早读并切入 3D 教室！',
+      text: '🧭 STEP 1: Sprint into Teaching Hall (follow golden 3D arrow) to enter the 2.5D Classroom!',
     };
   }
   if (game.momSoupActive && game.sanity < 55) {
     const gate = getLandmarkById('cafe');
-    return { zoneId: 'cafe', x: gate.pad.x, z: gate.pad.z, color: '#ff4d8d', text: '🍲 妈妈在南门栅栏递热汤！绕路按 [E] 可大回心态！' };
+    return { zoneId: 'cafe', x: gate.pad.x, z: gate.pad.z, color: '#ff4d8d', text: '🍲 Mom arrived at South Gate with hot soup! Press [E] for +36 Sanity!' };
   }
   return {
     zoneId: 'exam', x: exam.pad.x, z: exam.pad.z, color: '#ff3b5c',
-    text: `🚨 ① 05:30 早读冲刺 (${Math.ceil(game.periodTimer)}s)：顺路捡黄金考点，冲进教学楼切入教室！`,
+    text: `🚨 05:30 SPRINT (${Math.ceil(game.periodTimer)}s): Grab Golden Orbs & enter Teaching Hall!`,
   };
 }

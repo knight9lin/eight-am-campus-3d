@@ -1348,95 +1348,71 @@ export class CampusScene3D {
     contactAo.position.y = 0.04;
     this.playerRoot.add(contactAo);
 
-    // Smooth Sculpted LatheGeometry + TubeGeometry Stylized Anime Student Avatar!
+    // Smooth HD-2D Anime Paper-Standee Player Sprite (Octopath / Until Then aesthetic casting real 3D shadows!)
     this.torsoMat = new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.52 });
     this.sleeveMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.52 });
-    const hairMat = new THREE.MeshStandardMaterial({ color: 0x1a1c2e, roughness: 0.38, metalness: 0.1 });
-    const pantsMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.68 });
-    const shoeMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.45 });
-    const scarfMat = new THREE.MeshStandardMaterial({ color: 0xff3b5c, roughness: 0.48 });
-    const skinMat = new THREE.MeshStandardMaterial({ color: 0xffe4cc, roughness: 0.62 });
-    const faceMat = new THREE.MeshStandardMaterial({ map: makeAnimeFaceTexture(), roughness: 0.6 });
-
+    this.leftLeg = new THREE.Group();
+    this.rightLeg = new THREE.Group();
+    this.leftArm = new THREE.Group();
+    this.rightArm = new THREE.Group();
     this.charGroup = new THREE.Group();
 
-    const legGeo = new THREE.CapsuleGeometry(0.17, 0.58, 8, 12);
-    const shoeGeo = new THREE.SphereGeometry(0.22, 12, 10);
-    this.leftLeg = new THREE.Group();
-    this.leftLeg.position.set(-0.21, 0.82, 0);
-    const lLegM = new THREE.Mesh(legGeo, pantsMat); lLegM.position.y = -0.34; lLegM.castShadow = true;
-    const lShoe = new THREE.Mesh(shoeGeo, shoeMat); lShoe.scale.set(1, 0.62, 1.48); lShoe.position.set(0, -0.72, 0.08);
-    this.leftLeg.add(lLegM, lShoe);
+    const texLoader = new THREE.TextureLoader();
+    const loadStandeeTex = (url) => {
+      const t = texLoader.load(url);
+      t.colorSpace = THREE.SRGBColorSpace;
+      t.anisotropy = 4;
+      return t;
+    };
+    this.playerStandeeTex = loadStandeeTex('./assets/art/sprite_player.png');
+    this.crushStandeeTex = loadStandeeTex('./assets/art/sprite_crush_lin.png');
+    this.teacherStandeeTex = loadStandeeTex('./assets/art/sprite_teacher_stare.png');
 
-    this.rightLeg = new THREE.Group();
-    this.rightLeg.position.set(0.21, 0.82, 0);
-    const rLegM = new THREE.Mesh(legGeo, pantsMat); rLegM.position.y = -0.34; rLegM.castShadow = true;
-    const rShoe = new THREE.Mesh(shoeGeo, shoeMat); rShoe.scale.set(1, 0.62, 1.48); rShoe.position.set(0, -0.72, 0.08);
-    this.rightLeg.add(rLegM, rShoe);
-
-    // Sculpted LatheGeometry Chinese High-School Uniform Jacket (smooth tailored curve, zero raw cylinder!)
-    const jacketPts = [
-      new THREE.Vector2(0.46, 0.0),
-      new THREE.Vector2(0.44, 0.22),
-      new THREE.Vector2(0.39, 0.56),
-      new THREE.Vector2(0.42, 0.86),
-      new THREE.Vector2(0.26, 0.98),
-    ];
-    const torso = new THREE.Mesh(new THREE.LatheGeometry(jacketPts, 20), this.torsoMat);
-    torso.position.y = 0.86; torso.castShadow = true;
-    // White athletic tracksuit stripe across chest
-    const chestStripe = new THREE.Mesh(new THREE.TorusGeometry(0.41, 0.045, 8, 22), this.sleeveMat);
-    chestStripe.rotation.x = Math.PI / 2; chestStripe.position.y = 1.56;
-    const collar = new THREE.Mesh(new THREE.TorusGeometry(0.27, 0.085, 10, 18), this.sleeveMat);
-    collar.rotation.x = Math.PI / 2; collar.position.y = 1.84;
-    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 0.22, 12), skinMat);
-    neck.position.y = 1.94;
-
-    // Flowing curved TubeGeometry red scarf/necktie!
-    const scarfCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(0, 1.82, 0.26),
-      new THREE.Vector3(0.06, 1.62, 0.44),
-      new THREE.Vector3(0.14, 1.38, 0.46),
-    ]);
-    const scarf = new THREE.Mesh(new THREE.TubeGeometry(scarfCurve, 10, 0.075, 8, false), scarfMat);
-
-    // Smooth capsule arms + tiny rounded anime hands
-    const armGeo = new THREE.CapsuleGeometry(0.13, 0.54, 8, 12);
-    const handGeo = new THREE.SphereGeometry(0.11, 10, 8);
-    this.leftArm = new THREE.Group();
-    this.leftArm.position.set(-0.46, 1.72, 0);
-    const lArmM = new THREE.Mesh(armGeo, this.sleeveMat); lArmM.position.y = -0.28; lArmM.castShadow = true;
-    const lHand = new THREE.Mesh(handGeo, skinMat); lHand.position.y = -0.60;
-    this.leftArm.add(lArmM, lHand);
-
-    this.rightArm = new THREE.Group();
-    this.rightArm.position.set(0.46, 1.72, 0);
-    const rArmM = new THREE.Mesh(armGeo, this.sleeveMat); rArmM.position.y = -0.28; rArmM.castShadow = true;
-    const rHand = new THREE.Mesh(handGeo, skinMat); rHand.position.y = -0.60;
-    this.rightArm.add(rArmM, rHand);
-
-    // Rounded ergonomic canvas backpack + little side pocket
-    const pack = new THREE.Mesh(new THREE.CapsuleGeometry(0.32, 0.36, 8, 14), new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.58 }));
-    pack.scale.set(1.05, 1.0, 0.62); pack.position.set(0, 1.44, -0.38); pack.castShadow = true;
-
-    // Expressive Anime Head + Sculpted Layered Hair + Curved Side Locks!
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.46, 22, 18), faceMat);
-    head.position.y = 2.34; head.rotation.y = -Math.PI / 2; head.castShadow = true;
-
-    const hairDome = new THREE.Mesh(new THREE.SphereGeometry(0.505, 20, 16, 0, Math.PI * 2, 0, Math.PI * 0.62), hairMat);
-    hairDome.position.set(0, 2.38, -0.04);
-    const backHair = new THREE.Mesh(new THREE.SphereGeometry(0.43, 16, 14), hairMat);
-    backHair.scale.set(1.06, 0.92, 0.68); backHair.position.set(0, 2.18, -0.28);
-
-    // Sculpted curved bangs & cheek-framing side locks (TubeGeometry!)
-    const makeLock = (pts, rad = 0.09) => new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 8, rad, 8, false), hairMat);
-    const lockL = makeLock([new THREE.Vector3(-0.34, 2.62, 0.16), new THREE.Vector3(-0.42, 2.35, 0.24), new THREE.Vector3(-0.36, 2.06, 0.20)], 0.085);
-    const lockR = makeLock([new THREE.Vector3(0.34, 2.62, 0.16), new THREE.Vector3(0.42, 2.35, 0.24), new THREE.Vector3(0.36, 2.06, 0.20)], 0.085);
-    const bangC = makeLock([new THREE.Vector3(-0.04, 2.74, 0.28), new THREE.Vector3(0.02, 2.55, 0.44), new THREE.Vector3(0.06, 2.42, 0.45)], 0.075);
-    const ahoge = makeLock([new THREE.Vector3(0, 2.86, 0), new THREE.Vector3(0.12, 3.04, 0.05), new THREE.Vector3(0.24, 2.98, 0.08)], 0.038);
-
-    this.charGroup.add(this.leftLeg, this.rightLeg, torso, chestStripe, collar, neck, scarf, this.leftArm, this.rightArm, pack, head, hairDome, backHair, lockL, lockR, bangC, ahoge);
+    // Player HD-2D Standee Plane (always bills smoothly toward camera with horizontal flip + run bounce!)
+    const playerH = 3.55;
+    const playerW = playerH * (370 / 768);
+    this.playerStandeeMat = new THREE.MeshStandardMaterial({
+      map: this.playerStandeeTex,
+      transparent: true,
+      alphaTest: 0.42,
+      roughness: 0.72,
+      metalness: 0.0,
+      side: THREE.DoubleSide,
+    });
+    this.playerStandee = new THREE.Mesh(new THREE.PlaneGeometry(playerW, playerH), this.playerStandeeMat);
+    this.playerStandee.position.y = playerH * 0.5;
+    this.playerStandee.castShadow = true;
+    this.playerFacingSign = 1;
+    this.charGroup.add(this.playerStandee);
     this.playerTiltGroup.add(this.charGroup);
+
+    // Outdoor Secret Crush Lin HD-2D Standee near Teaching Hall Courtyard (warm golden rim halo!)
+    this.crushOutdoorGroup = new THREE.Group();
+    this.crushOutdoorGroup.position.set(5.4, 0, -24.2);
+    const linH = 3.35;
+    const linW = linH * (225 / 768);
+    this.crushOutdoorMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(linW, linH),
+      new THREE.MeshStandardMaterial({
+        map: this.crushStandeeTex,
+        transparent: true,
+        alphaTest: 0.42,
+        roughness: 0.68,
+        emissive: new THREE.Color(0x451a03),
+        emissiveIntensity: 0.25,
+        side: THREE.DoubleSide,
+      })
+    );
+    this.crushOutdoorMesh.position.y = linH * 0.5;
+    this.crushOutdoorMesh.castShadow = true;
+    const linRing = new THREE.Mesh(
+      new THREE.RingGeometry(0.85, 1.15, 28),
+      new THREE.MeshBasicMaterial({ color: 0xfb7185, transparent: true, opacity: 0.65, side: THREE.DoubleSide })
+    );
+    linRing.rotation.x = -Math.PI / 2;
+    linRing.position.y = 0.06;
+    this.crushOutdoorGroup.add(this.crushOutdoorMesh, linRing);
+    this.scene.add(this.crushOutdoorGroup);
 
     // Sleek Tubular 3D Yellow Campus Bike with Spoked Wheels & Curved Mudguards!
     this.bikeGroup = new THREE.Group();
@@ -1695,24 +1671,29 @@ export class CampusScene3D {
 
   createNpcMesh(isHeadTeacher) {
     const g = new THREE.Group();
-    const bodyCol = isHeadTeacher ? 0x1e293b : 0xf97316;
-    const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.45, 0.85, 8, 14), new THREE.MeshStandardMaterial({ color: bodyCol, roughness: 0.56 }));
-    body.position.y = 1.05; body.castShadow = true;
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.46, 16, 14), new THREE.MeshStandardMaterial({ color: 0xffdfc4, roughness: 0.62 }));
-    head.position.y = 2.12;
-    if (isHeadTeacher) {
-      const eyeMat = new THREE.MeshBasicMaterial({ color: 0xff2244 });
-      const eL = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), eyeMat); eL.position.set(-0.16, 2.14, 0.41);
-      const eR = eL.clone(); eR.position.x = 0.16;
-      const glasses = new THREE.Mesh(new RoundedBoxGeometry(0.56, 0.14, 0.08, 2, 0.02), new THREE.MeshBasicMaterial({ color: 0x0f172a }));
-      glasses.position.set(0, 2.14, 0.44);
-      g.add(eL, eR, glasses);
-    } else {
-      const flyer = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.7, 0.06), new THREE.MeshBasicMaterial({ color: 0xffffff }));
-      flyer.position.set(0.75, 1.35, 0.3);
-      g.add(flyer);
-    }
-    g.add(body, head);
+    const h = isHeadTeacher ? 4.0 : 3.2;
+    const w = h * (isHeadTeacher ? (273 / 820) : (370 / 768));
+    const tex = isHeadTeacher ? this.teacherStandeeTex : this.playerStandeeTex;
+    const standee = new THREE.Mesh(
+      new THREE.PlaneGeometry(w, h),
+      new THREE.MeshStandardMaterial({
+        map: tex,
+        transparent: true,
+        alphaTest: 0.42,
+        roughness: 0.65,
+        emissive: new THREE.Color(isHeadTeacher ? 0x3b0712 : 0x1e293b),
+        emissiveIntensity: isHeadTeacher ? 0.35 : 0.1,
+        side: THREE.DoubleSide,
+      })
+    );
+    standee.position.y = h * 0.5;
+    standee.castShadow = true;
+    const ao = new THREE.Mesh(
+      new THREE.PlaneGeometry(2.1, 2.1),
+      new THREE.MeshBasicMaterial({ map: this.aoTex, transparent: true, depthWrite: false })
+    );
+    ao.rotation.x = -Math.PI / 2; ao.position.y = 0.04;
+    g.add(standee, ao);
     this.scene.add(g);
     return g;
   }
@@ -1804,28 +1785,37 @@ export class CampusScene3D {
     this.torsoMat.color.setHex(0x2563eb);
     this.sleeveMat.color.setHex(0xf8fafc);
 
-    // 3. Animate Smooth Anime Avatar + Spoked Yellow Bike + Shield
+    // 3. Animate HD-2D Anime Paper-Standee Avatar + Spoked Yellow Bike + Secret Crush Lin + Shield!
     this.playerRoot.position.set(pl.x, pl.y, pl.z);
     this.playerRoot.rotation.y = pl.yaw;
     this.playerTiltGroup.rotation.z = pl.tilt || 0;
 
     this.bikeGroup.visible = Boolean(pl.onBike);
-    this.charGroup.position.y = pl.onBike ? 0.42 : Math.abs(Math.sin(pl.stepPhase || 0)) * 0.14;
+    const moving = isCine ? (pl.stepPhase > 0) : (Math.hypot(pl.vx, pl.vz) > 0.6);
+    const hop = moving ? Math.abs(Math.sin(pl.stepPhase || 0)) * 0.24 : Math.sin(t * 2.4) * 0.04;
+    this.charGroup.position.y = pl.onBike ? 0.56 : hop;
+
+    // HD-2D Billboard Orientation: Standee smoothly faces camera with Octopath-style left/right flip & playful stride tilt!
+    if (this.playerStandee) {
+      if ((pl.vx || 0) < -0.5) this.playerFacingSign = -1;
+      else if ((pl.vx || 0) > 0.5) this.playerFacingSign = 1;
+      const camYaw = Math.atan2(this.camera.position.x - pl.x, this.camera.position.z - pl.z);
+      this.playerStandee.rotation.y = camYaw - pl.yaw;
+      this.playerStandee.scale.x = this.playerFacingSign;
+      this.playerStandee.rotation.z = moving ? Math.sin(pl.stepPhase || 0) * 0.08 : 0;
+    }
+    if (this.crushOutdoorGroup) {
+      this.crushOutdoorGroup.visible = !isCine && game.period?.id === 'morning_sprint';
+      if (this.crushOutdoorGroup.visible) {
+        const lYaw = Math.atan2(this.camera.position.x - this.crushOutdoorGroup.position.x, this.camera.position.z - this.crushOutdoorGroup.position.z);
+        this.crushOutdoorMesh.rotation.y = lYaw;
+        this.crushOutdoorMesh.position.y = 3.35 * 0.5 + Math.sin(t * 2.8) * 0.05;
+      }
+    }
     if (pl.onBike) {
       this.frontWheel.rotation.x = pl.wheelSpin || 0;
       this.backWheel.rotation.x = pl.wheelSpin || 0;
-      this.leftLeg.rotation.x = Math.sin((pl.wheelSpin || 0) * 0.7) * 0.42;
-      this.rightLeg.rotation.x = -Math.sin((pl.wheelSpin || 0) * 0.7) * 0.42;
-      this.leftArm.rotation.x = -0.82;
-      this.rightArm.rotation.x = -0.82;
       this.bikeHeadlight.material.opacity = (todKey === 'night' || todKey === 'blackout' || todKey === 'sunset') ? 0.24 : 0.0;
-    } else {
-      const moving = isCine ? (pl.stepPhase > 0) : (Math.hypot(pl.vx, pl.vz) > 0.6);
-      const swing = moving ? Math.sin(pl.stepPhase || 0) * 0.72 : 0;
-      this.leftLeg.rotation.x = swing;
-      this.rightLeg.rotation.x = -swing;
-      this.leftArm.rotation.x = -swing * 0.75;
-      this.rightArm.rotation.x = swing * 0.75;
     }
 
     const shActive = !isCine && pl.shieldTime > 0;
@@ -1958,8 +1948,8 @@ export class CampusScene3D {
       m.rotation.y += dt * 2.4;
     });
     this.syncPool(game.npcs, this.npcMeshes, (n) => this.createNpcMesh(n.isHeadTeacher), (m, n) => {
-      m.position.set(n.x, Math.abs(Math.sin(t * 10)) * 0.16, n.z);
-      m.rotation.y = n.yaw;
+      m.position.set(n.x, Math.abs(Math.sin(t * 9)) * 0.18, n.z);
+      m.rotation.y = Math.atan2(this.camera.position.x - n.x, this.camera.position.z - n.z);
     });
     this.syncPool(game.noiseWaves, this.noiseMeshes, () => {
       const m = new THREE.Mesh(

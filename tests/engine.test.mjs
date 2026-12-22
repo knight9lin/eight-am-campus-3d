@@ -211,3 +211,64 @@ test('3D Opening & Sunset Graduation Cinematics transition cleanly with draft-pa
   for (let i = 0; i < 150; i++) cine.step(0.05, g);
   assert.equal(cine.getFrame(g).ui.showCreditsCard, true);
 });
+
+test('Underground Romance [L] Pass Secret Note melts VHS horror, raises AI Suspicion & punishes Rule #2 catch', () => {
+  const g = new EightAmCampusGame('survival', 1001);
+  g.enterClassroomStudy();
+  g.sanity = 60;
+  const bond0 = g.bond;
+  const okRes = g.passSecretNote();
+  assert.equal(okRes.ok, true);
+  assert.equal(okRes.caught, false);
+  assert.ok(g.bond > bond0 && g.romanceWarmthTimer > 1.5);
+  assert.ok(g.computeHorrorLevel() < 0.2, 'Secret note warmth should shatter VHS horror tint!');
+  assert.ok(g.suspicion >= 20, 'AI Head Teacher suspicion should spike after note pass!');
+
+  // Now get caught passing a note during crimson staring!
+  g.classroom.noteCooldown = 0;
+  g.classroom.teacherState = 'staring';
+  const cond0 = g.conduct;
+  const caughtRes = g.passSecretNote();
+  assert.equal(caughtRes.caught, true);
+  assert.equal(g.notesConfiscated, 1);
+  assert.ok(g.conduct <= cond0 - 20);
+});
+
+test('Calisthenics [L] Secret Glance & WeChat [H] Mute Healthy Boundary protect Sanity cleanly', () => {
+  const g = new EightAmCampusGame('survival', 1002);
+  g.enterCalisthenics();
+  g.calisthenics.glanceWindow = 1.5;
+  const b0 = g.bond;
+  assert.equal(g.triggerSecretGlance(), true);
+  assert.ok(g.bond > b0 && g.romanceWarmthTimer > 1.0);
+
+  const fm = new FamilyMessageSystem(() => 0.3);
+  g.sanity = 50; g.face = 60;
+  fm.triggerMessage(g, 'idle');
+  const sAfter = g.sanity;
+  assert.equal(fm.muteActive(g), true);
+  assert.ok(g.sanity > sAfter && g.face < 60, 'Setting healthy boundary heals Sanity at slight Face cost!');
+});
+
+test('All 4 Collectible Endings resolve accurately (Sunset Promise, Hollow Scorer, Expelled, Grade-13 Rewind)', () => {
+  const gTrue = new EightAmCampusGame('chaos', 1101);
+  gTrue.bond = 72; gTrue.sanity = 60;
+  gTrue.winGaokao();
+  assert.equal(gTrue.ending?.id, 'sunset_promise');
+  assert.equal(gTrue.ending?.isTrueEnding, true);
+
+  const gHollow = new EightAmCampusGame('chaos', 1102);
+  gHollow.bond = 18; gHollow.sanity = 60;
+  gHollow.winGaokao();
+  assert.equal(gHollow.ending?.id, 'hollow_top_scorer');
+
+  const gExpelled = new EightAmCampusGame('chaos', 1103);
+  gExpelled.conduct = 0; gExpelled.notesConfiscated = 2;
+  gExpelled.step(0.02);
+  assert.equal(gExpelled.ending?.id, 'romance_expelled');
+
+  const gRewind = new EightAmCampusGame('chaos', 1104);
+  gRewind.sanity = 0;
+  gRewind.step(0.02);
+  assert.equal(gRewind.ending?.id, 'grade13_tape_loop');
+});
