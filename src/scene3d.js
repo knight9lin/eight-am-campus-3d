@@ -14,6 +14,7 @@ import { RenderPass } from '../vendor/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from '../vendor/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from '../vendor/jsm/postprocessing/OutputPass.js';
 import { LANDMARKS, TREE_SPOTS, LAMP_POSTS, FOUNTAIN, WORLD_HALF, getLandmarkById } from './worldData.js';
+import { ClassroomAndSquad3D } from './classroom3d.js';
 
 // ============================================================================
 // 1. PROCEDURAL HIGH-CRAFT ARCHITECTURAL, BUMP, AO & ANIME TEXTURE GENERATORS
@@ -624,6 +625,7 @@ export class CampusScene3D {
     this.buildDynamicBeaconsAndCones();
     this.buildDriftingGinkgoLeaves();
     this.buildGraduationPaperConfetti();
+    this.classroomStage = new ClassroomAndSquad3D(this.scene);
 
     window.addEventListener('resize', () => this.resize());
   }
@@ -893,9 +895,10 @@ export class CampusScene3D {
       const signTex = makeSignTexture(lm.name, lm.cnTag, lm.accent);
       if (!lm.body) {
         const labelSprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: signTex, transparent: true, depthTest: true }));
-        labelSprite.position.set(lm.pad.x, 3.6, lm.pad.z);
-        labelSprite.scale.set(10.6, 3.05, 1);
+        labelSprite.position.set(lm.pad.x, 6.2, 46.8);
+        labelSprite.scale.set(9.8, 2.8, 1);
         this.scene.add(labelSprite);
+        this.trackSignSprite = labelSprite;
 
         const bleacher = new THREE.Group();
         bleacher.position.set(0, 0, 45.5);
@@ -2004,7 +2007,14 @@ export class CampusScene3D {
       pt.mesh.material.opacity = pt.life / pt.maxLife;
     }
 
-    // 8. Silky 120fps Camera + UnrealBloomPass Cinematic Render!
+    // 8. Multi-View 120fps Camera (Cinema | 3D Classroom Desk/Podium | 3D Track Calisthenics | Campus 45° / Chase!)
+    const isCalisthenics = !isCine && game.period?.id === 'calisthenics';
+    if (this.trackSignSprite) this.trackSignSprite.visible = !isCalisthenics;
+    if (this.padRings.track) this.padRings.track.visible = !isCalisthenics;
+    const specialCam = !isCine
+      ? this.classroomStage.update(game, dt, t, this.leftArm, this.rightArm, this.playerRoot)
+      : (this.classroomStage.classroomGroup.visible = false, this.classroomStage.squadGroup.visible = false, null);
+
     const desiredPos = new THREE.Vector3();
     const desiredLook = new THREE.Vector3();
     if (isCine) {
@@ -2012,6 +2022,9 @@ export class CampusScene3D {
       desiredLook.set(cineFrame.camLook.x, cineFrame.camLook.y, cineFrame.camLook.z);
       this.camPos.copy(desiredPos);
       this.camLook.copy(desiredLook);
+    } else if (specialCam) {
+      this.camPos.copy(specialCam.pos);
+      this.camLook.copy(specialCam.look);
     } else if (this.cameraMode === 'diorama') {
       desiredPos.set(pl.x * 0.62, 34, pl.z * 0.62 + 39);
       desiredLook.set(pl.x * 0.72, 1.4, pl.z * 0.72 - 4.0);
@@ -2028,7 +2041,7 @@ export class CampusScene3D {
       this.camLook.lerp(desiredLook, camLerp);
     }
 
-    const targetFov = isCine ? (cineFrame.fov || 46) : (pl.dashTime > 0 ? 58 : (this.cameraMode === 'chase' ? 54 : 45));
+    const targetFov = isCine ? (cineFrame.fov || 46) : (specialCam ? specialCam.fov : (pl.dashTime > 0 ? 58 : (this.cameraMode === 'chase' ? 54 : 45)));
     if (Math.abs(this.camera.fov - targetFov) > 0.05) {
       this.camera.fov += (targetFov - this.camera.fov) * (isCine ? 1 : (1 - Math.exp(-10 * dt)));
       this.camera.updateProjectionMatrix();

@@ -137,6 +137,17 @@ class SoundEngine {
         this.tone(880, 0.075, 'sine', 0.085, 0);
         this.tone(1174.66, 0.13, 'triangle', 0.09, 0.07);
         break;
+      case 'chalk_stop': // Uncanny analog-horror sudden chalk snap + low fluorescent tube hum!
+        this.tone(1680, 0.04, 'square', 0.06, 0, 420);
+        this.tone(58, 0.75, 'sawtooth', 0.065, 0.06, 52);
+        this.tone(116, 0.65, 'triangle', 0.045, 0.10, 112);
+        break;
+      case 'horror_stare': // Piercing analog horror dissonant sting + sub-bass heartbeat thud!
+        this.tone(55, 0.85, 'sawtooth', 0.12, 0, 38);
+        this.tone(123.47, 0.72, 'sawtooth', 0.08, 0.02, 116.54);
+        this.tone(130.81, 0.72, 'sawtooth', 0.075, 0.02, 123.47);
+        this.tone(1180, 0.45, 'sine', 0.05, 0.04, 980);
+        break;
       default:
         break;
     }

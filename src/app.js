@@ -1,4 +1,4 @@
-import { EightAmCampusGame } from './gameEngine.js';
+import { EightAmCampusGame, PERIODS } from './gameEngine.js';
 import { CampusScene3D } from './scene3d.js';
 import { LANDMARKS, WORLD_HALF, getLandmarkById } from './worldData.js';
 import { soundEngine } from './audio.js';
@@ -8,17 +8,24 @@ import { CinematicDirector } from './cinematics.js';
 import { InteractiveTutorial, getRecommendedObjective } from './tutorial.js';
 import { FamilyMessageSystem } from './familyMessages.js';
 
-const STORAGE_KEY = 'gaokao_0530_best_v2';
+const STORAGE_KEY = 'gaokao_0530_tape_best_v3';
 
 const els = {
   sceneCanvas: document.getElementById('sceneCanvas'),
+  vhsLayer: document.getElementById('vhsLayer'),
+  cctvStamp: document.getElementById('cctvStamp'),
+  cctvTime: document.getElementById('cctvTime'),
   screenFlash: document.getElementById('screenFlash'),
+  fatigueVignette: document.getElementById('fatigueVignette'),
   floaterLayer: document.getElementById('floaterLayer'),
   actBadge: document.getElementById('actBadge'),
   fpsBadge: document.getElementById('fpsBadge'),
   walletRow: document.getElementById('walletRow'),
   walletVal: document.getElementById('walletVal'),
   walletBar: document.getElementById('walletBar'),
+  faceRow: document.getElementById('faceRow'),
+  faceVal: document.getElementById('faceVal'),
+  faceBar: document.getElementById('faceBar'),
   energyRow: document.getElementById('energyRow'),
   energyVal: document.getElementById('energyVal'),
   energyBar: document.getElementById('energyBar'),
@@ -29,6 +36,7 @@ const els = {
   dayLabel: document.getElementById('dayLabel'),
   clockVal: document.getElementById('clockVal'),
   scoreChip: document.getElementById('scoreChip'),
+  periodNodes: document.querySelectorAll('#periodStrip .p-node'),
   paperBarFill: document.getElementById('paperBarFill'),
   paperBarText: document.getElementById('paperBarText'),
   goalPill: document.getElementById('goalPill'),
@@ -56,8 +64,23 @@ const els = {
   llmKey: document.getElementById('llmKey'),
   llmTwistBtn: document.getElementById('llmTwistBtn'),
   llmStatus: document.getElementById('llmStatus'),
+  radarWrap: document.getElementById('radarWrap'),
   radarCanvas: document.getElementById('radarCanvas'),
   zoneLabel: document.getElementById('zoneLabel'),
+  classroomHud: document.getElementById('classroomHud'),
+  teacherStateBadge: document.getElementById('teacherStateBadge'),
+  classTimerVal: document.getElementById('classTimerVal'),
+  classAlertText: document.getElementById('classAlertText'),
+  deskFocusBar: document.getElementById('deskFocusBar'),
+  deskFocusVal: document.getElementById('deskFocusVal'),
+  holdStudyBtn: document.getElementById('holdStudyBtn'),
+  calisthenicsHud: document.getElementById('calisthenicsHud'),
+  calBeatBadge: document.getElementById('calBeatBadge'),
+  calStreakBadge: document.getElementById('calStreakBadge'),
+  calMovePrompt: document.getElementById('calMovePrompt'),
+  calBeatBar: document.getElementById('calBeatBar'),
+  calKeyBtns: document.querySelectorAll('[data-cal-key]'),
+  outdoorActions: document.getElementById('outdoorActions'),
   modeBtns: document.querySelectorAll('[data-mode]'),
   camBtn: document.getElementById('camBtn'),
   muteBtn: document.getElementById('muteBtn'),
@@ -75,6 +98,20 @@ const els = {
   playNowBtn: document.getElementById('playNowBtn'),
   skipToPlayBtn: document.getElementById('skipToPlayBtn'),
   directPlayBtn: document.getElementById('directPlayBtn'),
+  planOverlay: document.getElementById('planOverlay'),
+  planCountdown: document.getElementById('planCountdown'),
+  planOptions: document.getElementById('planOptions'),
+  examOverlay: document.getElementById('examOverlay'),
+  examBadge: document.getElementById('examBadge'),
+  examRankBadge: document.getElementById('examRankBadge'),
+  examTitle: document.getElementById('examTitle'),
+  examDelta: document.getElementById('examDelta'),
+  examSubjects: document.getElementById('examSubjects'),
+  examHistory: document.getElementById('examHistory'),
+  critiqueCn: document.getElementById('critiqueCn'),
+  critiqueEn: document.getElementById('critiqueEn'),
+  critOpt0: document.getElementById('critOpt0'),
+  critOpt1: document.getElementById('critOpt1'),
   dilemmaOverlay: document.getElementById('dilemmaOverlay'),
   dilemmaBadge: document.getElementById('dilemmaBadge'),
   dilemmaCn: document.getElementById('dilemmaCn'),
@@ -86,6 +123,7 @@ const els = {
   endNemesisTag: document.getElementById('endNemesisTag'),
   endTitle: document.getElementById('endTitle'),
   endReason: document.getElementById('endReason'),
+  endTranscript: document.getElementById('endTranscript'),
   archetypeBadge: document.getElementById('archetypeBadge'),
   debriefList: document.getElementById('debriefList'),
   playAgainBtn: document.getElementById('playAgainBtn'),
@@ -108,7 +146,6 @@ const els = {
   cineSubCn: document.getElementById('cineSubCn'),
   cineProgressFill: document.getElementById('cineProgressFill'),
   familyStack: document.getElementById('familyStack'),
-  fatigueVignette: document.getElementById('fatigueVignette'),
 };
 
 const radarCtx = els.radarCanvas.getContext('2d');
@@ -116,7 +153,6 @@ const scene3d = new CampusScene3D(els.sceneCanvas);
 const cinematic = new CinematicDirector();
 const tutorial = new InteractiveTutorial();
 const familyMsgs = new FamilyMessageSystem();
-let lastFamilySig = '';
 
 let currentMode = 'survival';
 let game = new EightAmCampusGame(currentMode, null, loadNemesisMemory());
@@ -124,6 +160,9 @@ let started = false;
 let endShown = false;
 let endOutcomeHandled = false;
 let lastDilemmaId = null;
+let lastExamDay = -1;
+let lastPlanDay = -1;
+let lastFamilySig = '';
 let lastFrameTs = performance.now();
 let hudSyncTimer = 0;
 
@@ -145,6 +184,49 @@ function saveBestScore(modeId, score) {
 
 function esc(str) {
   return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+function formatTranscriptLine(records) {
+  if (!records || !records.length) return '尚无模考记录 — 完成上午教室与操场课程后自动放榜！';
+  return '📊 历史成绩记录：' + records.map(r => `Day ${r.day} ${r.examName}: ${r.total}/750 (第${r.rank}名)`).join('  →  ');
+}
+
+function syncVhsHorrorOverlay(cineFrame) {
+  // Extreme Contrast: During Victory Sunset Finale, shatter ALL VHS analog horror off immediately!
+  if (cineFrame && cineFrame.active) {
+    if (cineFrame.type === 'outro_win' || cineFrame.ui.mode === 'anime') {
+      els.vhsLayer.style.opacity = '0';
+      els.vhsLayer.className = 'vhs-layer';
+    } else {
+      els.vhsLayer.style.opacity = cineFrame.ui.mode === 'slam' ? '0.92' : '0.68';
+      els.vhsLayer.className = `vhs-layer${cineFrame.type === 'outro_lose' ? ' night-vision' : ''}${cineFrame.ui.mode === 'slam' ? ' glitch-active' : ''}`;
+      els.cctvStamp.innerHTML = cineFrame.type === 'outro_lose'
+        ? `<span class="rec-dot">●</span> NV-CAM 402 [23:30 宿舍走廊夜视] · 23:30:04`
+        : `<span class="rec-dot">●</span> REC · CAM-01 [高三教学楼正门监控] · 05:30:00`;
+    }
+    return;
+  }
+
+  const h = started ? (game.horrorLevel || 0) : 0;
+  if (h < 0.22) {
+    els.vhsLayer.style.opacity = '0';
+    els.vhsLayer.className = 'vhs-layer';
+    return;
+  }
+  const isNight = game.period.id === 'dorm_curfew' || game.dormBlackout;
+  const isGlitch = h > 0.80;
+  els.vhsLayer.style.opacity = String(Math.min(1, h));
+  els.vhsLayer.className = `vhs-layer${isNight ? ' night-vision' : ''}${isGlitch ? ' glitch-active' : ''}`;
+
+  const camTag = isNight
+    ? 'NV-CAM 402 [23:30 宿舍夜视]'
+    : game.period.id === 'classroom_study' || game.period.id === 'exam_critique'
+      ? 'CAM-04 [高三(4)班监控]'
+      : game.period.id === 'calisthenics'
+        ? 'CAM-07 [操场跑操监控]'
+        : 'CAM-02 [校园主干道]';
+  const sec = String(Math.floor(game.elapsedSec % 60)).padStart(2, '0');
+  els.cctvStamp.innerHTML = `<span class="rec-dot">●</span> REC · ${camTag} · D${game.day} ${game.clockString}:${sec}`;
 }
 
 function syncCinemaOverlay(frame) {
@@ -171,9 +253,10 @@ function syncCinemaOverlay(frame) {
 
   const showCredits = Boolean(frame.ui.showCreditsCard);
   els.cineCreditsBox.classList.toggle('hidden', !showCredits);
-  if (showCredits && frame.ui.creditsStats) {
-    const st = frame.ui.creditsStats;
-    els.cineCreditsStats.textContent = `SCORE ${st.score} · CONDUCT ${st.conduct}/100 · ✨${st.sparks} KEY-POINTS · 🔥${st.streak}× 05:30 BELLS`;
+  if (showCredits) {
+    const latest = game.examRecords[game.examRecords.length - 1];
+    const exStr = latest ? `FINAL GAOKAO ${latest.total}/750 (#${latest.rank})` : `SCORE ${game.score}`;
+    els.cineCreditsStats.textContent = `${exStr} · FAMILY FACE ${Math.round(game.face)}/100 · CONDUCT ${Math.round(game.conduct)}/100`;
   }
 
   const hasSub = Boolean(frame.ui.enLine || frame.ui.cnLine);
@@ -193,14 +276,15 @@ function showDebriefModal() {
     saveNemesisMemory(nextMem);
     const debrief = game.ai.generateCopingDebrief(game);
 
-    els.endPill.textContent = game.status === 'won' ? '🔔 GAOKAO SURVIVED!' : 'RUN ENDED · 05:30 AGAIN TOMORROW';
+    els.endPill.textContent = game.status === 'won' ? '🔔 TAPE ENDED · GAOKAO SURVIVED!' : 'RUN ENDED · 05:30 AGAIN TOMORROW';
     els.endNemesisTag.textContent = `AI HEAD TEACHER → LV.${Math.min(9, nextMem.runsPlayed + 1)}`;
     els.endTitle.textContent = game.status === 'won'
-      ? `Gaokao Cleared! Score ${game.score} (Best: ${savedBest})`
-      : `Day ${game.day}/${game.mode.totalDays} · Score ${game.score}`;
+      ? `Survived All ${game.mode.totalDays} Stages! Score ${game.score} (Best: ${savedBest})`
+      : `Stage ${game.day}/${game.mode.totalDays} (${game.period.cn}) · Score ${game.score}`;
     els.endReason.textContent = game.status === 'won'
-      ? `You endured 05:30 AM bells, Head Teacher Death Stares, and 23:30 dorm blackouts with ${Math.round(game.conduct)}/100 Conduct & ${game.eightAmStreak}× Morning Streak!`
+      ? `Conduct ${Math.round(game.conduct)}/100 · Parents’ Face ${Math.round(game.face)}/100 · ${game.examRecords.length} Recorded Exam(s)!`
       : game.lossReason;
+    els.endTranscript.textContent = formatTranscriptLine(game.examRecords);
     els.archetypeBadge.textContent = debrief.archetype;
     els.debriefList.innerHTML = debrief.insights.map(line => `<li>${esc(line)}</li>`).join('');
   }
@@ -212,6 +296,8 @@ function playCinematic(type, onDone = null) {
   els.startOverlay.classList.add('hidden');
   els.endOverlay.classList.add('hidden');
   els.dilemmaOverlay.classList.add('hidden');
+  els.examOverlay.classList.add('hidden');
+  els.planOverlay.classList.add('hidden');
   cinematic.start(type, game, (finishedType, wasSkipped) => {
     syncCinemaOverlay(null);
     if (typeof onDone === 'function') onDone(finishedType, wasSkipped);
@@ -228,20 +314,22 @@ function startRun(modeId = currentMode, autoStart = true, seed = null, withIntro
   tutorial.active = false;
   familyMsgs.reset();
   lastFamilySig = '';
+  lastExamDay = -1;
+  lastPlanDay = -1;
+  lastDilemmaId = null;
   els.familyStack.innerHTML = '';
   els.fatigueVignette.className = 'fatigue-vignette';
   started = withIntro ? false : autoStart;
   endShown = false;
   endOutcomeHandled = false;
-  lastDilemmaId = null;
   els.modeBtns.forEach(b => b.classList.toggle('active', b.dataset.mode === modeId));
   els.startOverlay.classList.toggle('hidden', autoStart || withIntro);
   els.dilemmaOverlay.classList.add('hidden');
+  els.examOverlay.classList.add('hidden');
+  els.planOverlay.classList.add('hidden');
   els.endOverlay.classList.add('hidden');
 
-  if (withTutorial && !withIntro) {
-    tutorial.start(game);
-  }
+  if (withTutorial && !withIntro) tutorial.start(game);
   syncHud();
 
   if (withIntro) {
@@ -255,11 +343,7 @@ function startRun(modeId = currentMode, autoStart = true, seed = null, withIntro
 }
 
 function renderSparkline(history) {
-  const w = 300;
-  const h = 54;
-  const padL = 22;
-  const padR = 6;
-  const padY = 5;
+  const w = 300; const h = 54; const padL = 22; const padR = 6; const padY = 5;
   const series = [
     { key: 'PING_SWARM', color: '#ff3b5c', offset: -1.6 },
     { key: 'FLASH_BAIT', color: '#ffb800', offset: -0.5 },
@@ -290,67 +374,38 @@ function renderSparkline(history) {
 }
 
 function drawMiniRadar() {
-  const w = els.radarCanvas.width;
-  const h = els.radarCanvas.height;
+  const w = els.radarCanvas.width; const h = els.radarCanvas.height;
   const mapX = (wx) => ((wx + WORLD_HALF) / (WORLD_HALF * 2)) * (w - 14) + 7;
   const mapZ = (wz) => ((wz + WORLD_HALF) / (WORLD_HALF * 2)) * (h - 14) + 7;
-
   radarCtx.clearRect(0, 0, w, h);
   radarCtx.fillStyle = '#0c1926';
   radarCtx.fillRect(0, 0, w, h);
-
-  radarCtx.beginPath();
-  radarCtx.arc(w / 2, h / 2, 16, 0, Math.PI * 2);
-  radarCtx.strokeStyle = 'rgba(255, 184, 0, 0.45)';
-  radarCtx.lineWidth = 3;
-  radarCtx.stroke();
+  radarCtx.beginPath(); radarCtx.arc(w / 2, h / 2, 16, 0, Math.PI * 2);
+  radarCtx.strokeStyle = 'rgba(255, 184, 0, 0.45)'; radarCtx.lineWidth = 3; radarCtx.stroke();
 
   for (const lm of LANDMARKS) {
-    const rx = mapX(lm.pad.x);
-    const rz = mapZ(lm.pad.z);
+    const rx = mapX(lm.pad.x); const rz = mapZ(lm.pad.z);
     radarCtx.fillStyle = lm.accent;
     radarCtx.fillRect(rx - 7, rz - 4.5, 14, 9);
-    if ((lm.id === 'exam' && (game.eightAmActive || game.readiness >= 100)) || (lm.id === 'cafe' && game.momSoupActive)) {
-      radarCtx.beginPath();
-      radarCtx.arc(rx, rz, 8 + Math.sin(game.elapsedSec * 9) * 2.5, 0, Math.PI * 2);
-      radarCtx.strokeStyle = lm.id === 'cafe' ? '#ff4d8d' : (game.readiness >= 100 ? '#10f5b2' : '#ff3b5c');
-      radarCtx.lineWidth = 2;
-      radarCtx.stroke();
+    if (lm.id === 'exam' && game.eightAmActive) {
+      radarCtx.beginPath(); radarCtx.arc(rx, rz, 8 + Math.sin(game.elapsedSec * 9) * 2.5, 0, Math.PI * 2);
+      radarCtx.strokeStyle = '#ff3b5c'; radarCtx.lineWidth = 2; radarCtx.stroke();
     }
   }
-
-  // Golden Key-Point Orbs on radar!
   radarCtx.fillStyle = '#fde047';
-  for (const sp of (game.sparks || [])) {
-    radarCtx.beginPath();
-    radarCtx.arc(mapX(sp.x), mapZ(sp.z), 3.4, 0, Math.PI * 2);
-    radarCtx.fill();
-  }
+  for (const sp of (game.sparks || [])) { radarCtx.beginPath(); radarCtx.arc(mapX(sp.x), mapZ(sp.z), 3.4, 0, Math.PI * 2); radarCtx.fill(); }
   radarCtx.fillStyle = '#ff3b5c';
-  for (const p of game.pings) {
-    radarCtx.beginPath();
-    radarCtx.arc(mapX(p.x), mapZ(p.z), 2.5, 0, Math.PI * 2);
-    radarCtx.fill();
-  }
+  for (const p of game.pings) { radarCtx.beginPath(); radarCtx.arc(mapX(p.x), mapZ(p.z), 2.5, 0, Math.PI * 2); radarCtx.fill(); }
 
-  const px = mapX(game.player.x);
-  const pz = mapZ(game.player.z);
-  radarCtx.save();
-  radarCtx.translate(px, pz);
-  radarCtx.rotate(-game.player.yaw + Math.PI);
+  const px = mapX(game.player.x); const pz = mapZ(game.player.z);
+  radarCtx.save(); radarCtx.translate(px, pz); radarCtx.rotate(-game.player.yaw + Math.PI);
   radarCtx.fillStyle = '#ffffff';
-  radarCtx.beginPath();
-  radarCtx.moveTo(0, -6);
-  radarCtx.lineTo(4.2, 4.5);
-  radarCtx.lineTo(0, 2);
-  radarCtx.lineTo(-4.2, 4.5);
-  radarCtx.closePath();
-  radarCtx.fill();
+  radarCtx.beginPath(); radarCtx.moveTo(0, -6); radarCtx.lineTo(4.2, 4.5); radarCtx.lineTo(0, 2); radarCtx.lineTo(-4.2, 4.5); radarCtx.closePath(); radarCtx.fill();
   radarCtx.restore();
 }
 
 function renderProjectedFloaters() {
-  if (!game.floaters.length) {
+  if (!game.floaters.length || game.period.view.startsWith('classroom')) {
     if (els.floaterLayer.childElementCount > 0) els.floaterLayer.innerHTML = '';
     return;
   }
@@ -364,14 +419,100 @@ function renderProjectedFloaters() {
   }).join('');
 }
 
+function renderFamilyStack() {
+  const stack = (started && !cinematic.active && !game.activeDilemma && !game.activePlanPrompt) ? familyMsgs.stack : [];
+  const sig = stack.map(m => m.uid).join(',');
+  els.fatigueVignette.className = stack.length >= 3
+    ? 'fatigue-vignette level-3'
+    : stack.length === 2 ? 'fatigue-vignette level-2' : 'fatigue-vignette';
+  if (sig === lastFamilySig) return;
+  lastFamilySig = sig;
+  if (!stack.length) { els.familyStack.innerHTML = ''; return; }
+  els.familyStack.innerHTML = stack.map((m, i) => `
+    <div class="wechat-card ch-${esc(m.channel)}">
+      <div class="wc-top">
+        <div class="wc-avatar" style="background:${esc(m.avatarBg)}">${m.avatar}<span class="wc-unread">${m.unread}</span></div>
+        <div class="wc-meta">
+          <div class="wc-sender">${esc(m.sender)}</div>
+          <div class="wc-group">${esc(m.group)}</div>
+        </div>
+        <span class="wc-time mono">${esc(m.clock)}</span>
+      </div>
+      <div class="wc-cn">「${esc(m.cn)}」</div>
+      <div class="wc-en">${esc(m.en)}</div>
+      <div class="wc-foot">
+        <span class="wc-cost">窒息施压 -${m.sanityCost} 心态</span>
+        <button class="wc-reply-btn" data-reply-uid="${m.uid}" type="button">${i === 0 ? '[G] ' : ''}回「${esc(m.replyCn)}」+${m.resolveReadiness}%</button>
+      </div>
+    </div>
+  `).join('');
+  els.familyStack.querySelectorAll('[data-reply-uid]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      soundEngine.unlock();
+      familyMsgs.replyByUid(game, Number(btn.dataset.replyUid));
+      syncHud();
+    });
+  });
+}
+
 function syncOverlays() {
+  // 1. 《中国式家长》Daily Schedule Planner
+  const pp = game.activePlanPrompt;
+  if (!pp) {
+    els.planOverlay.classList.add('hidden');
+    lastPlanDay = -1;
+  } else if (lastPlanDay !== pp.day) {
+    lastPlanDay = pp.day;
+    els.planCountdown.textContent = pp.countdownLabel;
+    els.planOptions.innerHTML = pp.plans.map((p, idx) => `
+      <button class="dilemma-btn" data-plan-idx="${idx}" type="button">
+        <span class="opt-k">PRESS [${idx + 1}] · ${esc(p.cnTag)}</span>
+        <strong>${esc(p.title)}</strong>
+        <small>${esc(p.desc)}</small>
+      </button>
+    `).join('');
+    els.planOptions.querySelectorAll('[data-plan-idx]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        soundEngine.unlock();
+        game.chooseDailyPlan(Number(btn.dataset.planIdx));
+        els.planOverlay.classList.add('hidden');
+        syncHud();
+      });
+    });
+    els.planOverlay.classList.remove('hidden');
+  }
+
+  // 2. Period 4: Recorded 750-pt Exam Report & 3D Head Teacher Podium Critique!
+  const ex = game.activeExamReport;
+  if (!ex) {
+    els.examOverlay.classList.add('hidden');
+    lastExamDay = -1;
+  } else if (lastExamDay !== ex.day) {
+    lastExamDay = ex.day;
+    els.examBadge.textContent = `CAM-04 · DAY ${ex.day} 14:30 ${ex.examName}`;
+    els.examRankBadge.textContent = `年级排名 #${ex.rank} · 目标线 ${ex.targetLine}`;
+    els.examTitle.textContent = `总分 ${ex.total} / 750`;
+    els.examDelta.textContent = ex.delta === 0 ? `首次模考记录` : (ex.delta > 0 ? `较上次 +${ex.delta} 分 ↑` : `较上次 ${ex.delta} 分 ↓`);
+    els.examSubjects.innerHTML = `
+      <div class="subj-chip">语文 Chinese<strong>${ex.chinese}/150</strong></div>
+      <div class="subj-chip">数学 Math<strong>${ex.math}/150</strong></div>
+      <div class="subj-chip">英语 English<strong>${ex.english}/150</strong></div>
+      <div class="subj-chip">理综 Science<strong>${ex.science}/300</strong></div>
+    `;
+    els.examHistory.textContent = formatTranscriptLine(game.examRecords);
+    els.critiqueCn.textContent = ex.critiqueCn;
+    els.critiqueEn.textContent = ex.critiqueEn;
+    els.examOverlay.classList.remove('hidden');
+  }
+
+  // 3. 23:30 Night-Vision Dorm Rules / Live LLM Dilemma Card
   const d = game.activeDilemma;
   if (!d) {
     els.dilemmaOverlay.classList.add('hidden');
     lastDilemmaId = null;
   } else if (lastDilemmaId !== d.id) {
     lastDilemmaId = d.id;
-    els.dilemmaBadge.textContent = d.id.startsWith('llm_') ? '🧠 LIVE LLM HIGH-SCHOOL CHOICE' : `DAY ${game.day}/${game.mode.totalDays} · 高三抉择`;
+    els.dilemmaBadge.textContent = d.id.startsWith('llm_') ? '🧠 LIVE LLM HIGH-SCHOOL CHOICE' : `NV-CAM 402 · DAY ${game.day} 23:30`;
     els.dilemmaCn.textContent = d.cnBadge;
     els.dilemmaTitle.textContent = d.title;
     els.dilemmaPrompt.textContent = d.prompt;
@@ -394,27 +535,18 @@ function syncOverlays() {
     els.dilemmaOverlay.classList.remove('hidden');
   }
 
+  // 4. End of 3-Stage Tape -> Sunset Graduation Confetti Finale or Night Epilogue!
   if (game.status !== 'playing' && !endOutcomeHandled) {
     endOutcomeHandled = true;
     tutorial.active = false;
     const outroType = game.status === 'won' ? 'outro_win' : 'outro_lose';
-    playCinematic(outroType, () => {
-      showDebriefModal();
-    });
+    playCinematic(outroType, () => showDebriefModal());
   }
 }
 
-function getTimeBadge(tod) {
-  if (tod === 'morning_rush') return '05:30 BELL';
-  if (tod === 'day') return game.lunchRushActive ? '12:00 LUNCH!' : 'CLASS DAY';
-  if (tod === 'sunset') return game.momSoupActive ? 'MOM SOUP!' : 'SUNSET';
-  if (tod === 'night') return 'EVENING STUDY';
-  return '23:30 LIGHTS OUT!';
-}
-
 function syncHud() {
-  const daysLeft = Math.max(1, game.mode.totalDays - game.day + 1);
-  els.actBadge.textContent = `距高考 ${daysLeft} 天 · GAOKAO`;
+  const meta = game.getStageMeta();
+  els.actBadge.textContent = `DAY ${game.day}/${game.mode.totalDays} · ${meta.countdownLabel.split('·')[0].trim()}`;
   els.fpsBadge.textContent = displayedFps >= 52 ? `${displayedFps} FPS` : '3D WEBGL · UNLOCKED';
   els.camBtn.textContent = scene3d.cameraMode === 'diorama' ? '[V] Cam: 45° 3D' : '[V] Cam: Chase 3D';
 
@@ -422,47 +554,59 @@ function syncHud() {
   els.walletBar.style.width = `${Math.max(0, Math.min(100, game.conduct))}%`;
   els.walletRow.classList.toggle('danger', game.conduct < 30);
 
+  els.faceVal.textContent = `${Math.round(game.face)}/100`;
+  els.faceBar.style.width = `${Math.max(0, Math.min(100, game.face))}%`;
+  els.faceRow.classList.toggle('danger', game.face < 30);
+
   els.energyVal.textContent = `${Math.round(game.energy)}%`;
   els.energyBar.style.width = `${Math.max(0, Math.min(100, game.energy))}%`;
   els.energyRow.classList.toggle('danger', game.energy < 24);
 
   els.sanityVal.textContent = `${Math.round(game.sanity)}%`;
   els.sanityBar.style.width = `${Math.max(0, Math.min(100, game.sanity))}%`;
-  els.sanityRow.classList.toggle('danger', game.sanity < 26);
+  els.sanityRow.classList.toggle('danger', game.sanity < 28);
 
-  els.dayLabel.textContent = `DAY ${Math.min(game.day, game.mode.totalDays)}/${game.mode.totalDays} · ${getTimeBadge(game.timeOfDay)}`;
+  els.dayLabel.textContent = `STAGE ${game.day}/${game.mode.totalDays} · ${game.period.cn}`;
   els.clockVal.textContent = game.clockString;
-  els.clockCard.classList.toggle('rush', game.eightAmActive || game.dormBlackout || game.deathStareActive);
-  els.scoreChip.textContent = `SCORE ${game.score} · 🔥${game.eightAmStreak}× · ${game.flowMultiplier.toFixed(1)}×`;
+  els.clockCard.classList.toggle('rush', game.horrorLevel > 0.65 || game.eightAmActive);
+
+  const latestEx = game.examRecords[game.examRecords.length - 1];
+  els.scoreChip.textContent = latestEx
+    ? `SCORE ${game.score} · 模考 ${latestEx.total}/750`
+    : `SCORE ${game.score} · 待放榜`;
+
+  els.periodNodes.forEach(node => {
+    const idx = Number(node.dataset.pidx);
+    node.classList.toggle('done', idx < game.periodIndex);
+    node.classList.toggle('active', idx === game.periodIndex);
+  });
 
   const pct = Math.min(100, Math.round(game.readiness));
   els.paperBarFill.style.width = `${pct}%`;
-  els.paperBarFill.classList.toggle('ready', pct >= 100);
-  els.paperBarText.textContent = pct >= 100
-    ? '🔔 100% READY — ENTER TEACHING HALL [E] FOR FINAL GAOKAO BELL!'
-    : `✨ GAOKAO READINESS 高考冲刺: ${pct}% (Grab Golden Orbs & Parry!)`;
+  els.paperBarFill.classList.toggle('ready', pct >= 80);
+  els.paperBarText.textContent = `✨ 高考备考底气 READINESS: ${pct}% (直接决定 750 分模考成绩!)`;
 
-  // Always-On Smart Objective Pill
+  const hasModal = Boolean(game.activeDilemma || game.activeExamReport || game.activePlanPrompt);
   const obj = getRecommendedObjective(game, tutorial);
   els.goalPill.textContent = obj.text;
   els.goalPill.style.borderColor = obj.color;
+  els.goalPill.classList.toggle('hidden', hasModal);
 
-  // Interactive 4-Step Live Guided Tutorial Card
+  // Interactive Tutorial Banner
   const tutStep = tutorial.active ? tutorial.getCurrentStep() : null;
-  if (tutStep && started && !cinematic.active && !game.activeDilemma) {
+  if (tutStep && started && !cinematic.active && !hasModal) {
     els.tutorialCard.classList.remove('hidden');
     els.tutBadge.textContent = `TUTORIAL · 新手引导 ${tutStep.stepNum}/${tutStep.totalSteps}`;
     els.tutTitle.textContent = `${tutStep.enTitle} · ${tutStep.cnTitle}`;
     els.tutCn.textContent = tutStep.cnBody;
     els.tutEn.textContent = tutStep.enBody;
     els.tutKey.textContent = tutStep.hintKey;
-    els.tutNextBtn.classList.toggle('hidden', tutStep.stepNum < 4);
+    els.tutNextBtn.classList.toggle('hidden', tutStep.stepNum < 3);
   } else {
     els.tutorialCard.classList.add('hidden');
   }
 
-  // Single Slim Live Ticker
-  if (game.toasts.length > 0 && !tutStep) {
+  if (game.toasts.length > 0 && !tutStep && !hasModal) {
     const t0 = game.toasts[0];
     els.toastBar.textContent = t0.text;
     els.toastBar.className = `ticker-pill t-${t0.tone}`;
@@ -470,55 +614,53 @@ function syncHud() {
     els.toastBar.className = 'ticker-pill hidden';
   }
 
-  // Controls
-  const zone = game.currentZoneId ? getLandmarkById(game.currentZoneId) : null;
-  els.zoneLabel.textContent = zone ? `${zone.name} · ${zone.cnTag}` : (game.inBikeLane ? 'Sprint Loop (+32%)' : 'High School Quad');
-  els.bikeBtn.textContent = game.player.onBike ? '[B] Riding Bike' : '[B] Campus Bike';
+  // Context-Aware Period UI Panels (Classroom Desk | Track Calisthenics | Outdoor Sprint Dock!)
+  const isClassroomDesk = game.period.id === 'classroom_study';
+  const isCalisthenics = game.period.id === 'calisthenics';
+  const isOutdoor = game.period.id === 'morning_sprint';
 
-  if (game.player.shieldTime > 0) {
-    els.shieldBtn.textContent = `PARRY / FAKE STUDY (${game.player.shieldTime.toFixed(1)}s)`;
-    els.shieldBtn.disabled = true;
-  } else if (game.player.shieldCooldown > 0) {
-    els.shieldBtn.textContent = `Parry (${game.player.shieldCooldown.toFixed(1)}s)`;
-    els.shieldBtn.disabled = true;
-  } else {
-    els.shieldBtn.textContent = '[SPACE] Parry / Fake Study';
-    els.shieldBtn.disabled = false;
+  els.radarWrap.classList.toggle('hidden', !isOutdoor);
+  els.outdoorActions.classList.toggle('hidden', !isOutdoor);
+  els.classroomHud.classList.toggle('hidden', !isClassroomDesk || !started);
+  els.calisthenicsHud.classList.toggle('hidden', !isCalisthenics || !started);
+
+  if (isClassroomDesk) {
+    const c = game.classroom;
+    const st = c.teacherState;
+    els.classroomHud.classList.toggle('danger', st === 'staring');
+    els.teacherStateBadge.className = `sh-pill ${st === 'staring' ? 'pill-danger' : st === 'warning' ? 'pill-warn' : ''}`;
+    els.teacherStateBadge.textContent = st === 'staring'
+      ? '🔴 班主任红眼盯死中！快按住看书！'
+      : st === 'warning' ? '🟡 粉笔声骤停！马上转头！' : '🟢 班主任正在黑板写题';
+    els.classTimerVal.textContent = `下课倒计时 ${Math.ceil(game.periodTimer)}s`;
+    els.classAlertText.textContent = c.teacherAlertText;
+    els.deskFocusBar.style.width = `${Math.round(c.deskFocusGain)}%`;
+    els.deskFocusVal.textContent = `${Math.round(c.deskFocusGain)}%`;
+    els.holdStudyBtn.textContent = c.isStudying
+      ? '📖 正在低头狂看书 (+模考分 / 避开凝视中…)'
+      : '📖 按住 [SPACE] 或长按此处低头看书 (松开喘气回精力)';
   }
 
-  if (game.player.dashCooldown > 0) {
-    els.dashBtn.textContent = `Dash (${game.player.dashCooldown.toFixed(1)}s)`;
-    els.dashBtn.disabled = true;
-  } else {
-    els.dashBtn.textContent = '[SHIFT] Sprint Dash';
-    els.dashBtn.disabled = false;
+  if (isCalisthenics) {
+    const cal = game.calisthenics;
+    els.calBeatBadge.textContent = `🎵 第九套广播体操 · 第 ${cal.beatIndex + 1}/${cal.totalBeats} 拍`;
+    els.calStreakBadge.textContent = `连击 🔥${cal.streak}×`;
+    els.calMovePrompt.textContent = `按下 [${cal.currentMove.label}] ${cal.currentMove.cn}`;
+    els.calBeatBar.style.width = `${Math.max(0, Math.min(100, (cal.beatTimer / cal.beatDuration) * 100))}%`;
   }
 
-  if (zone?.id === 'dorm') {
-    els.zoneActionBtn.textContent = '[E] Power Nap (+38E)';
-    els.altActionBtn.textContent = '[R] Hidden Snack';
-    els.altActionBtn.disabled = false;
-  } else if (zone?.id === 'canteen') {
-    els.zoneActionBtn.textContent = '[E] Hot Meal (+44E)';
-    els.altActionBtn.textContent = '[R] Baozi Boost';
-    els.altActionBtn.disabled = false;
-  } else if (zone?.id === 'cafe') {
-    els.zoneActionBtn.textContent = game.momSoupActive ? '[E] Mom’s Hot Soup!' : '[E] Gate Drink';
-    els.altActionBtn.disabled = true;
-  } else if (zone?.id === 'track') {
-    els.zoneActionBtn.textContent = '[E] Jog Lap (+22S)';
-    els.altActionBtn.disabled = true;
-  } else if (zone?.id === 'exam') {
-    els.zoneActionBtn.textContent = game.eightAmActive ? '[E] 05:30 Sign-In!' : '[E] Enter Gaokao!';
-    els.altActionBtn.disabled = true;
-  } else if (zone?.id === 'library') {
-    els.zoneActionBtn.textContent = '[E] Cold Water (+10%)';
-    els.altActionBtn.disabled = true;
-  } else {
-    els.zoneActionBtn.textContent = '[E] Enter Plaza';
-    els.altActionBtn.disabled = true;
+  if (isOutdoor) {
+    const zone = game.currentZoneId ? getLandmarkById(game.currentZoneId) : null;
+    els.zoneLabel.textContent = zone ? `${zone.name} · ${zone.cnTag}` : (game.inBikeLane ? 'Sprint Loop (+32%)' : 'Campus Quad');
+    els.bikeBtn.textContent = game.player.onBike ? '[B] Riding Bike' : '[B] Campus Bike';
+    els.shieldBtn.textContent = game.player.shieldCooldown > 0 ? `Parry (${game.player.shieldCooldown.toFixed(1)}s)` : '[SPACE] Parry';
+    els.shieldBtn.disabled = game.player.shieldCooldown > 0;
+    els.dashBtn.textContent = game.player.dashCooldown > 0 ? `Dash (${game.player.dashCooldown.toFixed(1)}s)` : '[SHIFT] Sprint Dash';
+    els.dashBtn.disabled = game.player.dashCooldown > 0;
+    els.zoneActionBtn.textContent = zone?.id === 'exam' ? '[E] Enter Classroom!' : zone?.id === 'canteen' ? '[E] Breakfast (+40E)' : zone?.id === 'cafe' ? '[E] Mom’s Soup!' : '[E] Enter Plaza';
+    els.altActionBtn.disabled = zone?.id !== 'canteen';
+    els.swatBtn.textContent = `[F] Shred (${game.pings.length})`;
   }
-  els.swatBtn.textContent = `[F] Shred (${game.pings.length})`;
 
   // AI Head Teacher Brain
   const dec = game.ai.lastDecision;
@@ -532,7 +674,6 @@ function syncHud() {
   const armRows = Object.values(game.ai.arms)
     .sort((a, b) => (b.qValue + b.lastContextScore) - (a.qValue + a.lastContextScore))
     .slice(0, 3);
-
   els.armsList.innerHTML = armRows.map(a => {
     const pctBar = Math.round(Math.min(100, (a.qValue * 0.55 + a.lastContextScore * 0.45) * 100));
     const hot = dec.armId === a.id ? ' arm-hot' : '';
@@ -547,48 +688,9 @@ function syncHud() {
     `;
   }).join('');
 
-  drawMiniRadar();
+  if (isOutdoor) drawMiniRadar();
   renderFamilyStack();
   syncOverlays();
-}
-
-function renderFamilyStack() {
-  const stack = (started && !cinematic.active && !game.activeDilemma) ? familyMsgs.stack : [];
-  const sig = stack.map(m => m.uid).join(',');
-  els.fatigueVignette.className = stack.length >= 3
-    ? 'fatigue-vignette level-3'
-    : stack.length === 2 ? 'fatigue-vignette level-2' : 'fatigue-vignette';
-  if (sig === lastFamilySig) return;
-  lastFamilySig = sig;
-  if (!stack.length) {
-    els.familyStack.innerHTML = '';
-    return;
-  }
-  els.familyStack.innerHTML = stack.map((m, i) => `
-    <div class="wechat-card ch-${esc(m.channel)}">
-      <div class="wc-top">
-        <div class="wc-avatar" style="background:${esc(m.avatarBg)}">${m.avatar}<span class="wc-unread">${m.unread}</span></div>
-        <div class="wc-meta">
-          <div class="wc-sender">${esc(m.sender)}</div>
-          <div class="wc-group">${esc(m.group)}</div>
-        </div>
-        <span class="wc-time mono">${esc(m.clock)}</span>
-      </div>
-      <div class="wc-cn">「${esc(m.cn)}」</div>
-      <div class="wc-en">${esc(m.en)}</div>
-      <div class="wc-foot">
-        <span class="wc-cost">心跳加速 -${m.sanityCost} 心态</span>
-        <button class="wc-reply-btn" data-reply-uid="${m.uid}" type="button">${i === 0 ? '[G] ' : ''}回「${esc(m.replyCn)}」+${m.resolveReadiness}%</button>
-      </div>
-    </div>
-  `).join('');
-  els.familyStack.querySelectorAll('[data-reply-uid]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      soundEngine.unlock();
-      familyMsgs.replyByUid(game, Number(btn.dataset.replyUid));
-      syncHud();
-    });
-  });
 }
 
 function loop(ts) {
@@ -610,34 +712,31 @@ function loop(ts) {
     syncCinemaOverlay(cineFrame);
   } else if (started && game.status === 'playing') {
     tutorial.update(dt, game);
-    familyMsgs.update(dt, game, tutorial.active);
+    familyMsgs.update(dt, game, tutorial.active && tutorial.stepIndex === 0);
     game.step(dt);
     for (const ev of game.consumeAudioEvents()) soundEngine.play(ev);
   }
 
   const objective = started && !cinematic.active ? getRecommendedObjective(game, tutorial) : null;
   scene3d.render(game, dt, cineFrame, objective);
+  syncVhsHorrorOverlay(cineFrame);
 
   if (cineFrame && cineFrame.active) {
     if (els.floaterLayer.childElementCount > 0) els.floaterLayer.innerHTML = '';
     if (cineFrame.effects.flashAlpha > 0.01 && cineFrame.effects.flashColor) {
       els.screenFlash.style.background = cineFrame.effects.flashColor;
       els.screenFlash.style.opacity = String(cineFrame.effects.flashAlpha);
-    } else {
-      els.screenFlash.style.opacity = '0';
-    }
+    } else els.screenFlash.style.opacity = '0';
   } else {
     renderProjectedFloaters();
     if (game.screenFlash.alpha > 0.01 && game.screenFlash.color) {
       els.screenFlash.style.background = game.screenFlash.color;
       els.screenFlash.style.opacity = String(game.screenFlash.alpha);
-    } else {
-      els.screenFlash.style.opacity = '0';
-    }
+    } else els.screenFlash.style.opacity = '0';
   }
 
   hudSyncTimer += dt;
-  if (!cinematic.active && (hudSyncTimer >= 0.1 || game.status !== 'playing' || game.activeDilemma)) {
+  if (!cinematic.active && (hudSyncTimer >= 0.09 || game.status !== 'playing' || game.activeDilemma || game.activeExamReport || game.activePlanPrompt)) {
     hudSyncTimer = 0;
     syncHud();
   }
@@ -653,25 +752,39 @@ window.addEventListener('keydown', (e) => {
     if (e.code === 'Escape' || e.code === 'Enter' || e.code === 'Space') cinematic.skip();
     return;
   }
-
-  if (tutorial.active && tutorial.stepIndex === 3 && (e.code === 'Enter' || e.code === 'Space')) {
-    soundEngine.unlock();
-    tutorial.confirmFinalStep(game);
-    syncHud();
+  if (game.activePlanPrompt) {
+    if (e.key === '1') { soundEngine.unlock(); game.chooseDailyPlan(0); syncHud(); }
+    else if (e.key === '2') { soundEngine.unlock(); game.chooseDailyPlan(1); syncHud(); }
+    else if (e.key === '3') { soundEngine.unlock(); game.chooseDailyPlan(2); syncHud(); }
     return;
   }
-
+  if (game.activeExamReport) {
+    if (e.key === '1') { soundEngine.unlock(); game.respondToCritique(0); syncHud(); }
+    else if (e.key === '2') { soundEngine.unlock(); game.respondToCritique(1); syncHud(); }
+    return;
+  }
   if (game.activeDilemma) {
     if (e.key === '1') { soundEngine.unlock(); game.resolveDilemma(0); syncHud(); }
     else if (e.key === '2') { soundEngine.unlock(); game.resolveDilemma(1); syncHud(); }
     else if (e.key === '3' && game.activeDilemma.options[2]) { soundEngine.unlock(); game.resolveDilemma(2); syncHud(); }
     return;
   }
+  if (tutorial.active && tutorial.stepIndex === 2 && (e.code === 'Enter')) {
+    soundEngine.unlock(); tutorial.confirmFinalStep(game); syncHud(); return;
+  }
 
-  if (!started && ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'ShiftLeft', 'ShiftRight'].includes(e.code)) {
-    started = true;
-    els.startOverlay.classList.add('hidden');
+  if (e.code === 'KeyG' && familyMsgs.replyActive(game)) {
+    soundEngine.unlock(); syncHud(); return;
+  }
+
+  if (game.period.id === 'calisthenics') {
     soundEngine.unlock();
+    if (game.handleCalisthenicsInput(e.code)) syncHud();
+    return;
+  }
+
+  if (!started && ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
+    started = true; els.startOverlay.classList.add('hidden'); soundEngine.unlock();
   }
 
   game.activeKeys.add(e.code);
@@ -682,19 +795,31 @@ window.addEventListener('keydown', (e) => {
   else if (e.code === 'KeyE') game.triggerZoneAction(false);
   else if (e.code === 'KeyR') game.triggerZoneAction(true);
   else if (e.code === 'KeyF') game.swatNearestPing();
-  else if (e.code === 'KeyG') {
-    if (familyMsgs.replyActive(game)) {
-      soundEngine.unlock();
-      syncHud();
-    }
-  }
   else if (e.code === 'KeyV') {
     const mode = scene3d.toggleCameraMode();
     els.camBtn.textContent = mode === 'diorama' ? '[V] Cam: 45° 3D' : '[V] Cam: Chase 3D';
   }
 });
 
-window.addEventListener('keyup', (e) => game.activeKeys.delete(e.code));
+window.addEventListener('keyup', (e) => {
+  game.activeKeys.delete(e.code);
+  if (e.code === 'Space' || e.code === 'KeyE') game.setClassroomStudying(false);
+});
+
+// Mouse/Touch Hold-to-Study button inside 3D Classroom!
+els.holdStudyBtn.addEventListener('pointerdown', () => { soundEngine.unlock(); game.setClassroomStudying(true); syncHud(); });
+window.addEventListener('pointerup', () => game.setClassroomStudying(false));
+
+// Calisthenics clickable rhythm buttons
+els.calKeyBtns.forEach(btn => btn.addEventListener('click', () => {
+  soundEngine.unlock();
+  game.handleCalisthenicsInput(btn.dataset.calKey);
+  syncHud();
+}));
+
+// Exam Critique Response Buttons
+els.critOpt0.addEventListener('click', () => { soundEngine.unlock(); game.respondToCritique(0); syncHud(); });
+els.critOpt1.addEventListener('click', () => { soundEngine.unlock(); game.respondToCritique(1); syncHud(); });
 
 // UI Buttons
 els.playNowBtn.addEventListener('click', () => startRun(currentMode, true, null, true, true));
@@ -769,6 +894,9 @@ window.__CAMPUS_3D__ = {
   skipCinematic: () => cinematic.skip(),
   startRun,
   syncHud,
+  syncCinemaOverlay,
+  syncVhsHorrorOverlay,
+  renderProjectedFloaters,
   setStarted: (val) => { started = val; els.startOverlay.classList.toggle('hidden', val); },
 };
 

@@ -135,8 +135,161 @@ html, body {
 .bar { height: 6px; border-radius: 999px; background: rgba(0, 0, 0, 0.55); margin-top: 3px; overflow: hidden; }
 .bar-fill { height: 100%; border-radius: 999px; transition: width 0.1s linear; }
 .fill-mint { background: linear-gradient(90deg, #059669, var(--mint)); }
+.fill-rose { background: linear-gradient(90deg, #e11d48, #fb7185); }
 .fill-gold { background: linear-gradient(90deg, #d97706, var(--gold)); }
 .fill-violet { background: linear-gradient(90deg, #7c3aed, #f472b6); }
+
+/* Extreme-Contrast Analog Horror VHS / CRT Scanline + CCTV Watermark Layer */
+.vhs-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 7;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+.vhs-scanlines {
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    0deg,
+    rgba(0, 0, 0, 0.26) 0px,
+    rgba(0, 0, 0, 0.26) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+  mix-blend-mode: multiply;
+}
+.vhs-vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at center, transparent 48%, rgba(4, 14, 18, 0.72) 100%);
+}
+.vhs-layer.night-vision .vhs-vignette {
+  background: radial-gradient(circle at center, rgba(16, 185, 129, 0.10) 35%, rgba(2, 22, 16, 0.82) 100%);
+}
+.vhs-layer.glitch-active {
+  animation: vhsJitter 0.14s steps(2) infinite;
+}
+@keyframes vhsJitter {
+  0% { transform: translate(0, 0); }
+  50% { transform: translate(-2px, 1px); }
+  100% { transform: translate(2px, -1px); }
+}
+.vhs-cctv {
+  position: absolute;
+  top: 252px;
+  left: 14px;
+  font-size: 10.5px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  color: #e2e8f0;
+  background: rgba(5, 10, 14, 0.84);
+  border: 1px solid rgba(255, 59, 92, 0.62);
+  padding: 4px 9px;
+  border-radius: 5px;
+  text-shadow: 1px 0 0 rgba(255, 0, 60, 0.7), -1px 0 0 rgba(0, 240, 255, 0.7);
+}
+.rec-dot { color: #ff2244; animation: recBlink 0.9s steps(2) infinite; }
+@keyframes recBlink { 0%, 100% { opacity: 1; } 50% { opacity: 0.15; } }
+
+/* 5-Period Daily High-School Schedule Progress Strip */
+.period-strip {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 4px;
+  margin-top: 6px;
+}
+.p-node {
+  text-align: center;
+  font-size: 9.5px;
+  font-weight: 900;
+  color: #94a3b8;
+  background: rgba(6, 10, 20, 0.65);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 5px;
+  padding: 3px 2px;
+  white-space: nowrap;
+}
+.p-node.done {
+  color: #a7f3d0;
+  border-color: rgba(16, 245, 178, 0.45);
+  background: rgba(16, 245, 178, 0.14);
+}
+.p-node.active {
+  color: #090b10;
+  background: var(--gold);
+  border-color: #fef08a;
+  box-shadow: 0 0 12px rgba(251, 191, 36, 0.45);
+}
+
+/* Period 2 Classroom Desk Panel & Period 3 Calisthenics Rhythm Panel */
+.special-hud {
+  width: min(580px, 100%);
+  margin-bottom: 7px;
+  padding: 10px 14px;
+  background: rgba(10, 14, 26, 0.93);
+  border: 2px solid var(--cyan);
+}
+.special-hud.danger {
+  border-color: var(--crimson);
+  background: rgba(45, 8, 18, 0.94);
+  box-shadow: 0 0 24px rgba(255, 30, 60, 0.45);
+}
+.sh-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 5px; }
+.sh-pill { font-size: 11px; font-weight: 900; padding: 3px 9px; border-radius: 5px; background: rgba(56, 232, 255, 0.18); color: #cffafe; border: 1px solid var(--cyan); }
+.sh-pill.pill-warn { background: rgba(251, 191, 36, 0.25); color: #fef08a; border-color: var(--gold); }
+.sh-pill.pill-danger { background: var(--crimson); color: #fff; border-color: #fecdd3; }
+.sh-pill.pill-mint { background: rgba(16, 245, 178, 0.2); color: #a7f3d0; border-color: var(--mint); }
+.sh-timer { font-size: 12px; font-weight: 900; color: var(--gold); }
+.sh-alert { font-size: 12.5px; font-weight: 800; color: #f8fafc; margin-bottom: 6px; }
+.sh-bar-row { display: flex; align-items: center; gap: 8px; font-size: 11px; font-weight: 800; color: var(--ink-soft); margin-bottom: 8px; }
+.sh-bar { flex: 1; height: 8px; margin-top: 0; }
+.sh-actions { display: flex; justify-content: center; }
+.cal-prompt { font-size: 17px; font-weight: 900; color: #fde68a; text-align: center; margin: 4px 0 6px; }
+.cal-keys { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin-top: 8px; }
+
+/* Period 4 Podium Exam Critique Modal sizing */
+.modal-exam { max-width: 710px; border-color: var(--crimson); padding: 15px 20px; }
+.modal-plan { max-width: 720px; border-color: var(--gold); }
+.exam-header-row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.exam-delta { font-size: 12.5px; font-weight: 900; color: var(--gold); background: rgba(251, 191, 36, 0.14); border: 1px solid rgba(251, 191, 36, 0.45); padding: 2px 9px; border-radius: 5px; }
+.exam-subjects {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 7px;
+  margin: 8px 0 9px;
+}
+.subj-chip {
+  background: rgba(6, 10, 20, 0.85);
+  border: 1.5px solid var(--border);
+  border-radius: 7px;
+  padding: 6px 8px;
+  text-align: center;
+  font-size: 11px;
+  color: #cbd5e1;
+}
+.subj-chip strong { display: block; font-size: 16px; color: #fff; margin-top: 1px; }
+.exam-history {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #a5f3fc;
+  background: rgba(56, 232, 255, 0.08);
+  border: 1px solid rgba(56, 232, 255, 0.3);
+  border-radius: 7px;
+  padding: 5px 10px;
+  margin-bottom: 10px;
+}
+.critique-box {
+  background: rgba(55, 10, 22, 0.78);
+  border: 1.5px solid var(--crimson);
+  border-radius: 9px;
+  padding: 10px 12px;
+  margin-bottom: 11px;
+}
+.critique-speaker { font-size: 10px; font-weight: 900; letter-spacing: 0.08em; color: #fda4af; margin-bottom: 4px; }
+.critique-cn { font-size: 13.5px; font-weight: 900; color: #ffffff; line-height: 1.44; }
+.critique-en { font-size: 11.5px; color: #fecdd3; margin-top: 4px; line-height: 1.38; }
 
 /* Top-Center Clock, Paper Bar & Single-Line Ticker */
 .hud-tc {
@@ -497,6 +650,12 @@ html, body {
   place-items: center;
   padding: 18px;
   z-index: 20;
+}
+.overlay.overlay-podium {
+  background: linear-gradient(180deg, rgba(6, 12, 16, 0.04) 0%, rgba(8, 10, 18, 0.36) 44%, rgba(8, 10, 18, 0.86) 100%);
+  backdrop-filter: blur(1.2px);
+  align-items: end;
+  padding-bottom: 16px;
 }
 .modal-card {
   max-width: 660px;

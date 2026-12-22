@@ -1,25 +1,75 @@
-// GAOKAO 05:30 (高三最后五天) — Pure Chinese Senior High 120fps 3D Survival Action Engine
-// ZERO boring passive paper grinding! 100% thrilling, surprising, exhausting high-school gameplay:
-//  - 05:30 AM Morning Bell Sprint to Teaching Hall
-//  - Head Teacher's Back-Window Death Stare ("Freeze / Hold [SPACE] to Fake Studying!" stealth counter!)
-//  - PE Teacher "Fell Sick" Surprise Ambush -> Math Teacher WuSan Homework Barrage + 48ms Hit-Stop Perfect Parry!
-//  - Floating 3D Golden Key-Points (黄金考点) to actively dash/jump-collect across campus!
-//  - 12:00 Canteen Auntie Hot-Tray Rush & Mom's Hot Thermos Soup at South Gate Iron Fence!
-//  - 23:30 Sharp Dorm Lights-Out (十一点半熄灯 · 严禁上厕所 · 宿管3D手电查寝)!
-//  - Survive all 5 Gaokao Countdown Days (or reach 100% Gaokao Readiness & enter Exam Hall) -> Golden Sunset Graduation!
+// GAOKAO 05:30 (高三最后三关) — Structured 3-Day Stage × 5-Period Chinese Senior High 3D Game Engine
+// Clear, unhurried, deeply structured daily schedule (zero chaotic random clutter!):
+//   Stage 1: 30 Days to Gaokao (距高考 30 天)
+//   Stage 2:  7 Days to Gaokao (距高考 7 天)
+//   Stage 3:  1 Day  to Gaokao (高考决战日!)
+// Each Stage flows cleanly through 5 iconic Chinese High-School Periods with dedicated 3D camera views:
+//   1. morning_sprint   (05:30 AM · 3D Campus): Sprint Dorm 402 -> Teaching Hall, grab Golden Orbs & Parry!
+//   2. classroom_study  (08:00 AM · 3D Classroom Desk View): Hold [SPACE]/[E] to study books, release to breathe, freeze when 3D Head Teacher turns around!
+//   3. calisthenics     (10:00 AM · 3D Red Track Formation): 8-beat Broadcast Calisthenics rhythm with 12 uniformed 3D classmates!
+//   4. exam_critique    (14:30 PM · 3D Classroom Podium View): Real 750-pt recorded Mock Exam Transcript + Head Teacher live podium scolding!
+//   5. dorm_curfew      (23:30 PM · 3D Night Dorm): Lights-out, No Bathroom Allowed, Dorm Aunty flashlight 3-choice stealth -> Next Day / Gaokao Graduation!
 
-import { LANDMARKS, getZoneAt, getLandmarkById, isInBikeLane, resolveWorldCollision } from './worldData.js';
+import { getZoneAt, getLandmarkById, isInBikeLane, resolveWorldCollision } from './worldData.js';
 import { AdaptiveAIDirector } from './aiDirector.js';
+
+export const STAGE_META = [
+  { day: 1, countdownLabel: '距高考 100 天 · 100 DAYS LEFT', examName: '百日一模 · 100-Day Mock', targetLine: 535 },
+  { day: 2, countdownLabel: '距高考 30 天 · 30 DAYS LEFT',   examName: '冲刺二模 · 30-Day Mock',  targetLine: 585 },
+  { day: 3, countdownLabel: '高考决战日 · FINAL GAOKAO',      examName: '全国高考 · Final Gaokao', targetLine: 625 },
+];
+
+// 《中国式家长》Style Daily Schedule Planner (Picked at the start of every Day Stage!)
+export const DAILY_PLANS = [
+  {
+    id: 'wusan_overdrive',
+    cnTag: '死磕五三 · 极限压榨',
+    title: 'All-Out WuSan Workbook Overdrive',
+    desc: 'Parents beam with pride (+14 Face) & exam baseline jumps +28 pts — but Energy drains fast and Analog Stress starts high.',
+    effects: { readiness: 14, face: 14, sanity: -10, energy: -10, examBias: 26 },
+  },
+  {
+    id: 'balanced_grind',
+    cnTag: '稳扎稳打 · 错题复盘',
+    title: 'Balanced Mistake-Notebook Grind',
+    desc: 'Steady +8% Readiness, +6 Face, protects your Sanity & Energy through all 5 periods.',
+    effects: { readiness: 8, face: 6, sanity: 4, energy: 4, examBias: 10 },
+  },
+  {
+    id: 'secret_breather',
+    cnTag: '偷偷喘气 · 保命心态',
+    title: 'Steal Quiet Breathers Between Bells',
+    desc: 'Heals +18 Sanity & +14 Energy to push back the VHS Mental Collapse — but lowers Parents’ Face (-10 Face).',
+    effects: { readiness: 2, face: -10, sanity: 18, energy: 14, examBias: -8 },
+  },
+];
+
+export const PERIODS = [
+  { id: 'morning_sprint',  idx: 0, clock: '05:30', cn: '早读冲刺', en: '05:30 Sprint',      view: 'campus' },
+  { id: 'classroom_study', idx: 1, clock: '08:00', cn: '教室自习', en: 'Classroom Desk',    view: 'classroom_desk' },
+  { id: 'calisthenics',    idx: 2, clock: '10:00', cn: '广播体操', en: 'Track Exercises',   view: 'track_calisthenics' },
+  { id: 'exam_critique',   idx: 3, clock: '14:30', cn: '放榜训话', en: 'Exam & Critique',   view: 'classroom_podium' },
+  { id: 'dorm_curfew',     idx: 4, clock: '23:30', cn: '熄灯查寝', en: '23:30 Lights-Out',  view: 'campus' },
+];
+
+export const CALISTHENICS_MOVES = [
+  { key: 'KeyW', label: 'W / ↑', cn: '伸展运动 · Arms Up!',     pose: 'arms_up' },
+  { key: 'KeyA', label: 'A / ←', cn: '扩胸运动 · Chest Open!',  pose: 'stretch_left' },
+  { key: 'KeyD', label: 'D / →', cn: '体侧运动 · Side Bend!',   pose: 'stretch_right' },
+  { key: 'KeyS', label: 'S / ↓', cn: '弯腰整理 · Deep Bend!',   pose: 'crouch' },
+  { key: 'Space', label: 'SPACE', cn: '跳跃运动 · Jump High!',  pose: 'jump' },
+];
 
 export const MODES = {
   survival: {
     id: 'survival',
-    name: 'Gaokao 5-Day Countdown',
-    subtitle: '高三最后 5 天冲刺',
-    totalDays: 5,
-    dayDurationSec: 40,
-    aiInterval: 5.4,
-    targetReadiness: 100,
+    name: '3-Stage Gaokao',
+    subtitle: '三日关卡 · 模拟恐怖高三',
+    totalDays: 3,
+    sprintDuration: 38,
+    studyDuration: 34,
+    calisthenicsBeats: 10,
+    aiInterval: 6.0,
     startEnergy: 88,
     startSanity: 88,
     startConduct: 100,
@@ -29,84 +79,41 @@ export const MODES = {
     id: 'daily',
     name: 'Daily Seed',
     subtitle: '今日同卷挑战',
-    totalDays: 5,
-    dayDurationSec: 38,
-    aiInterval: 5.0,
-    targetReadiness: 100,
-    startEnergy: 86,
-    startSanity: 86,
+    totalDays: 3,
+    sprintDuration: 36,
+    studyDuration: 32,
+    calisthenicsBeats: 10,
+    aiInterval: 5.6,
+    startEnergy: 85,
+    startSanity: 85,
     startConduct: 100,
-    drainMult: 1.06,
+    drainMult: 1.05,
   },
   chaos: {
     id: 'chaos',
-    name: '90s Final Sprint',
-    subtitle: '考前 90 秒极限夜',
-    totalDays: 2,
-    dayDurationSec: 45,
-    aiInterval: 3.8,
-    targetReadiness: 100,
-    startEnergy: 82,
-    startSanity: 82,
+    name: '1-Day Nightmare',
+    subtitle: '单日极致反差体验',
+    totalDays: 1,
+    sprintDuration: 30,
+    studyDuration: 26,
+    calisthenicsBeats: 8,
+    aiInterval: 4.8,
+    startEnergy: 84,
+    startSanity: 84,
     startConduct: 100,
-    drainMult: 1.2,
+    drainMult: 1.12,
   },
 };
 
-// Authentic, hilarious & heartbreaking Chinese Senior High (高三) Dilemma Cards!
-const GAOKAO_DILEMMAS = [
-  {
-    id: 'pe_stolen',
-    cnBadge: '体育老师“又生病了”',
-    title: 'PE Teacher "Fell Sick" Again — Math Teacher Walked In!',
-    prompt: 'The whole class grabbed basketballs for the ONLY PE period this month. The Math teacher steps in holding 3 thick stacks of mock exams.',
-    options: [
-      { key: '1', label: 'Quietly take the mock papers & lock in', sub: '+14% Readiness, +10 Conduct, -14 Sanity' },
-      { key: '2', label: 'Sneak 5 mins of fresh air on the Red Track', sub: '+22 Sanity, -10 Conduct, +80 Spirit Score' },
-    ],
-  },
-  {
-    id: 'deskmate_asleep',
-    cnBadge: '同桌早读睡着了',
-    title: 'Deskmate Passed Out — Head Teacher at the Back Window!',
-    prompt: '06:15 AM Morning Reading. Your deskmate’s face is buried in an English vocab book while the Head Teacher’s eyes lock onto Row 4!',
-    options: [
-      { key: '1', label: 'Kick their chair & read loudly to cover them', sub: '+18 Sanity (True Bro!), +120 Score, -10 Energy' },
-      { key: '2', label: 'Keep head down & memorize formulas fast', sub: '+12% Readiness, +8 Conduct, -8 Sanity' },
-    ],
-  },
-  {
-    id: 'mom_rain_soup',
-    cnBadge: '南门栅栏 · 妈妈的热汤',
-    title: 'Mom Waited 20 Minutes Outside South Gate in the Wind',
-    prompt: '18:05 dinner break. You only have 14 minutes before Evening Self-Study locks, and Mom brought homemade pork-rib soup to the iron fence.',
-    options: [
-      { key: '1', label: 'Sprint to South Gate & drink every drop hot', sub: '+30 Sanity, +26 Energy, +150 Heart Score' },
-      { key: '2', label: 'Wave from afar & keep grinding in Study Hall', sub: '+15% Readiness, -14 Sanity (Bittersweet)' },
-    ],
-  },
-  {
-    id: 'mock_rank_drop',
-    cnBadge: '月考大榜放榜了',
-    title: 'Your Mock Rank Dropped 18 Places on the Hallway Wall',
-    prompt: 'The red ranking sheet is posted outside Teaching Hall. Everyone is crowding around it before evening self-study.',
-    options: [
-      { key: '1', label: 'Tear off the fear — sprint & collect 3 Golden Key-Points', sub: '+10% Readiness, +10s Speed Boost, -10 Energy' },
-      { key: '2', label: 'Walk a quiet sunset lap on the Track & breathe', sub: '+24 Sanity, +14 Energy, Steady Recovery' },
-    ],
-  },
-];
-
-// 23:30 Sharp Lights-Out — No Bathroom Allowed — Dorm Aunty Flashlight Check!
 const DORM_BLACKOUT_CHECK = {
   id: 'dorm_check_2330',
-  cnBadge: '23:30 熄灯 · 严禁上厕所 · 宿管手电查寝',
+  cnBadge: '【高三宿舍守则】NV-CAM 402 · 23:30 断电夜视',
   title: '23:30 Lights-Out! Dorm Aunty’s Flashlight Sweeps Room 402!',
-  prompt: 'The dorm power snaps pitch-black. Rule: NO bathroom trips after 23:30 — anyone caught awake by the flashlight beam gets deducted! What do you do?',
+  prompt: '【宿舍怪谈守则】1. 23:30 断电后严禁下床、严禁上厕所。2. 听到走廊铁钥匙响，立刻闭眼装睡。3. 如果手电光照到你的眼皮，千万不要睁眼——醒着算违纪扣分并通知家长！',
   options: [
-    { key: '1', label: 'Dive under the quilt & fake-snore silently', sub: 'Pass Check cleanly (+130 pts, +18 Energy)' },
-    { key: '2', label: 'Hide a vocab flashlight under the blanket!', sub: '+14% Readiness, risky (-10 Conduct if spotted!)' },
-    { key: '3', label: 'Hold your breath & tiptoe to the bathroom!', sub: '55% Stealth (+18 Sanity +140 pts) · 45% Caught (-150 pts, -15 Conduct!)' },
+    { key: '1', label: '死死闭眼钻进被窝假装打呼噜 (Fake Snore)', sub: '遵守守则过关 (+130 pts, +20 Energy)' },
+    { key: '2', label: '被窝打手电继续背单词 (Quilt Flashlight Grind)', sub: '+16% Readiness, +8 家长面子, 违纪风险 (-10 Conduct!)' },
+    { key: '3', label: '憋不住了，屏住呼吸摸黑偷溜去厕所！(Risk Bathroom)', sub: '58% 潜行成功 (+24 Sanity, +150 pts) · 42% 被光柱锁死 (-150 pts, -15 Conduct!)' },
   ],
 };
 
@@ -144,57 +151,87 @@ export class EightAmCampusGame {
     this.status = 'playing'; // 'playing' | 'won' | 'lost'
     this.lossReason = '';
     this.elapsedSec = 0;
-    this.day = 1;
-    this.daysLeftLabel = this.mode.totalDays; // 5 Days -> 1 Day -> GAOKAO!
-    this.dayTimeLeft = this.mode.dayDurationSec;
 
-    // Pure Chinese Senior High (高三) Core Survival Stats (NO university wallet/Act II!)
-    this.chapter = 1; // Always Act I Senior High blue-and-white uniform!
-    this.conduct = this.mode.startConduct; // 操行分 / Discipline (0-100)
-    this.energy = this.mode.startEnergy;   // 精力 (0-100)
-    this.sanity = this.mode.startSanity;   // 心态 (0-100)
-    this.readiness = 0;                    // 高考冲刺值 (0-100% — charged by action, parries & Golden Sparks!)
+    // 3 Clear Daily Stages (Day 1: -30d, Day 2: -7d, Day 3: Gaokao!)
+    this.day = 1;
+    this.chapter = 1;
+    this.periodIndex = 0; // 0..4 in PERIODS
+    this.period = PERIODS[0];
+    this.periodTimer = this.mode.sprintDuration;
+    this.periodMaxTimer = this.mode.sprintDuration;
+    this.dayTimeLeft = this.mode.sprintDuration;
+
+    // Core Survival & 《中国式家长》Stats + Analog Horror Erosion Intensity (0..1)
+    this.conduct = this.mode.startConduct;
+    this.wallet = this.conduct;
+    this.face = 62; // 家长面子 (Parents' Face 0..100 — 《中国式家长》core meter!)
+    this.energy = this.mode.startEnergy;
+    this.sanity = this.mode.startSanity;
+    this.readiness = 16;
+    this.assignmentProgress = 16;
+    this.assignmentsDone = 0;
     this.score = 0;
     this.flowMultiplier = 1.0;
+    this.examBias = 0;
+    this.horrorLevel = 0; // 0 = bright Makoto Shinkai anime, 1 = full VHS/CCTV Analog Horror!
+    this.activePlanPrompt = null; // 《中国式家长》Daily Schedule Planner modal!
 
-    // Compatibility getters/aliases for HUD/existing tests where helpful
-    this.wallet = 100; // synced to conduct for any generic display
-    this.assignmentProgress = 0;
-    this.assignmentsDone = 0;
-    this.currentAssignmentTitle = 'Gaokao Countdown Readiness (高考冲刺)';
+    // Recorded Mock Exam Transcript History (Day 1 -> Day 2 -> Day 3!)
+    this.examRecords = []; // [{ day, examName, total, chinese, math, english, science, rank, delta, critiqueCn, critiqueEn }]
+    this.activeExamReport = null; // Shown during Period 4 (exam_critique) while 3D Head Teacher scolds from podium!
 
-    // Dynamic 05:30 -> 23:30 Campus Clock & Phases
+    // Period 2: 3D Seated Classroom Desk Study & Head Teacher Turn-Around Glare!
+    this.classroom = {
+      isStudying: false,      // Hold [SPACE] or [E] or click button to study books at desk
+      deskFocusGain: 0,       // Mastery earned this class (0..100)
+      drowsiness: 0,          // Builds if studying nonstop without short breathers!
+      teacherState: 'writing', // 'writing' (facing chalkboard) | 'warning' (1.1s chalk stops!) | 'staring' (turns around & scans!)
+      teacherTimer: 3.4,
+      teacherAlertText: '老师正在板书 — 按住 [SPACE] 认真看书，或松开喘口气！',
+      caughtCount: 0,
+      perfectFakes: 0,
+    };
+
+    // Period 3: 3D Red Track Ninth Broadcast Calisthenics Rhythm State!
+    this.calisthenics = {
+      beatIndex: 0,
+      totalBeats: this.mode.calisthenicsBeats,
+      currentMove: CALISTHENICS_MOVES[0],
+      beatTimer: 2.3,
+      beatDuration: 2.3,
+      hits: 0,
+      misses: 0,
+      streak: 0,
+      activePose: 'idle',
+      poseTimer: 0,
+      peHijacked: false,
+      feedbackText: '第九套广播体操开始！跟着提示按方向键/空格！',
+    };
+
+    // Dynamic Clock & Lighting
     this.clockHour = 5.5;
     this.clockString = '05:30';
-    this.timeOfDay = 'morning_rush'; // 'morning_rush' | 'day' | 'sunset' | 'night' | 'blackout'
+    this.timeOfDay = 'morning_rush';
 
-    // Active High-School Events & Surprises!
-    this.eightAmActive = true; // 05:30 AM Morning Reading Bell Sprint!
-    this.eightAmTimeLeft = 18.0;
+    // Outdoor Sprint & Curfew Flags
+    this.eightAmActive = true;
+    this.eightAmTimeLeft = this.mode.sprintDuration;
     this.eightAmStreak = 0;
-
-    this.lunchRushActive = false;     // 12:00 Canteen Auntie Hot-Tray Rush!
-    this.lunchRushTriggeredToday = false;
-    this.momSoupActive = false;       // Mom waiting at South Gate iron fence with hot soup!
+    this.lunchRushActive = false;
+    this.momSoupActive = false;
     this.momSoupTimer = 0;
-
-    // 23:30 Lights-Out Dorm Check
     this.dormBlackout = false;
-    this.dormCheckTriggeredToday = false;
     this.auntyAngle = 0;
     this.auntyAlertTime = 0;
-
-    // Head Teacher's Back-Window Death Stare (Freeze / Fake-Study stealth mechanic!)
     this.deathStareActive = false;
     this.deathStareTimer = 0;
     this.deathStareAngle = 0;
-    this.stareActTimer = 0; // accumulates when player freezes/poses cleanly inside crimson beam!
+    this.stareActTimer = 0;
 
-    // Interactive Dilemma Card
+    // Interactive Dilemma Card (23:30 Lights-Out / Optional LLM Card)
     this.activeDilemma = null;
-    this.usedDilemmas = new Set();
 
-    // 3D Student Avatar Physics State (120fps delta-time native!)
+    // 3D Student Avatar State
     const dorm = getLandmarkById('dorm');
     this.player = {
       x: dorm.pad.x,
@@ -207,9 +244,9 @@ export class EightAmCampusGame {
       tilt: 0,
       stepPhase: 0,
       wheelSpin: 0,
-      onBike: false, // Press [B] for campus bike sprint anytime!
-      walkSpeed: 13.8,
-      bikeSpeed: 21.8,
+      onBike: false,
+      walkSpeed: 14.5,
+      bikeSpeed: 22.0,
       shieldTime: 0,
       shieldMaxTime: 2.4,
       shieldCooldown: 0,
@@ -226,12 +263,11 @@ export class EightAmCampusGame {
     this.currentZoneId = 'dorm';
     this.inBikeLane = false;
 
-    // 3D Dynamic Entities (Golden Sparks to actively collect, Homework Bombs, PE Traps, Patrols, Shockwaves)
-    this.sparks = [];      // Glowing 3D Golden Key-Points (考点碎片) — sprint/dash to grab!
-    this.pings = [];       // 3D Red Homework / WuSan Bombs (五三压轴题) — Parry with [SPACE]!
-    this.baits = [];       // Fake "PE Free Period / Milk Tea" Traps!
-    this.npcs = [];        // Head Teacher / Hallway Monitor Patrols
-    this.noiseWaves = [];  // Expanding 23:30 Bell/Dorm Shockwaves — Jump with [J]!
+    this.sparks = [];
+    this.pings = [];
+    this.baits = [];
+    this.npcs = [];
+    this.noiseWaves = [];
     this.shockwaves = [];
     this.floaters = [];
     this.toasts = [];
@@ -243,12 +279,14 @@ export class EightAmCampusGame {
     this.screenFlash = { color: null, alpha: 0 };
 
     this.nextEntityId = 1;
-    this.aiTimer = 4.5;
-    this.sparkSpawnTimer = 1.5;
+    this.aiTimer = 5.5;
 
-    this.spawnGoldenSparks(3);
-    this.pushToast('🔔 DAY 1/5 · 05:30 AM! Sprint to Teaching Hall before Morning Reading locks!', 'warn');
-    this.audioEvents.push('bell');
+    this.setupMorningSprint();
+  }
+
+  getStageMeta() {
+    const idx = Math.min(STAGE_META.length - 1, Math.max(0, this.day - 1));
+    return this.mode.totalDays === 1 ? STAGE_META[2] : STAGE_META[idx];
   }
 
   pushToast(text, tone = 'info') {
@@ -284,36 +322,367 @@ export class EightAmCampusGame {
     return b;
   }
 
-  // Spawn active collectible 3D Golden Key-Point Orbs across open campus avenues & plazas!
-  spawnGoldenSparks(count = 1) {
-    const spots = [
-      { x: 0, z: -13, label: 'Math Formula (压轴思路)' },
-      { x: -13, z: 0, label: 'English Essay (万能模板)' },
-      { x: 13, z: 0, label: 'Physics Core (电磁大题)' },
-      { x: 0, z: 13, label: 'Chinese Quote (古诗默写)' },
-      { x: -24, z: -12, label: 'Past Paper Key (真题核心)' },
-      { x: 24, z: -12, label: 'Night Notes (错题精华)' },
-      { x: -22, z: 14, label: 'Quick Review (考点闪卡)' },
-      { x: 22, z: 14, label: 'Mock Insight (考场灵感)' },
-      { x: 0, z: 35, label: 'Track Clarity (跑操灵感)' },
-    ];
-    for (let i = 0; i < count; i++) {
-      if (this.sparks.length >= 4) break;
-      const pick = spots[Math.floor(this.rng() * spots.length)];
-      if (this.sparks.some(sp => Math.hypot(sp.x - pick.x, sp.z - pick.z) < 4)) continue;
-      this.sparks.push({
-        id: this.nextEntityId++,
-        x: pick.x,
-        y: 1.5,
-        z: pick.z,
-        label: pick.label,
-        life: 24,
-      });
+  addReadiness(amount, floaterText = null) {
+    this.readiness = Math.max(0, Math.min(100, this.readiness + amount));
+    this.assignmentProgress = this.readiness;
+    if (floaterText) {
+      this.addFloater(this.player.x, 4.1, this.player.z, floaterText, '#10f5b2');
     }
   }
 
+  // ============================================================================
+  // 5-PERIOD DAILY STAGE TRANSITIONS (CLEAR, ORDERLY, ZERO CHAOS!)
+  // ============================================================================
+
+  setupMorningSprint() {
+    this.periodIndex = 0;
+    this.period = PERIODS[0];
+    this.periodTimer = this.mode.sprintDuration;
+    this.periodMaxTimer = this.mode.sprintDuration;
+    this.clockHour = 5.5;
+    this.clockString = '05:30';
+    this.timeOfDay = 'morning_rush';
+    this.eightAmActive = true;
+    this.eightAmTimeLeft = this.mode.sprintDuration;
+    this.dormBlackout = false;
+    this.deathStareActive = false;
+    this.activeExamReport = null;
+    this.activeDilemma = null;
+
+    const dorm = getLandmarkById('dorm');
+    this.player.x = dorm.pad.x;
+    this.player.y = 0;
+    this.player.z = dorm.pad.z;
+    this.player.vx = 0;
+    this.player.vz = 0;
+    this.player.yaw = 0.75;
+    this.currentZoneId = 'dorm';
+
+    this.pings = [];
+    this.baits = [];
+    this.npcs = [];
+    this.noiseWaves = [];
+    this.sparks = [
+      { id: this.nextEntityId++, x: -16, y: 1.5, z: -21, label: '早读重点 (Morning Key)', life: 40 },
+      { id: this.nextEntityId++, x: -4, y: 1.5, z: -15, label: '英语高频词 (Vocab)', life: 40 },
+      { id: this.nextEntityId++, x: 12, y: 1.5, z: -21, label: '数学公式 (Formula)', life: 40 },
+    ];
+    this.momSoupActive = this.day >= 2;
+    this.momSoupTimer = 28;
+    this.aiTimer = 4.5;
+
+    const meta = this.getStageMeta();
+    this.pushToast(`🔔 DAY ${this.day}/${this.mode.totalDays} (${meta.countdownLabel}) · ① 05:30 早读！冲进教学楼上课！`, 'warn');
+    this.audioEvents.push('bell');
+    // Show 《中国式家长》Daily Schedule Planner at start of Day 2+ (and optionally callable on Day 1!)
+    if (this.day >= 2) {
+      this.activePlanPrompt = {
+        day: this.day,
+        countdownLabel: meta.countdownLabel,
+        plans: DAILY_PLANS,
+      };
+    }
+  }
+
+  chooseDailyPlan(planIdx) {
+    if (!this.activePlanPrompt) return false;
+    const plan = this.activePlanPrompt.plans[planIdx] || DAILY_PLANS[1];
+    this.activePlanPrompt = null;
+    this.addReadiness(plan.effects.readiness);
+    this.face = Math.max(0, Math.min(100, this.face + plan.effects.face));
+    this.sanity = Math.max(8, Math.min(100, this.sanity + plan.effects.sanity));
+    this.energy = Math.max(10, Math.min(100, this.energy + plan.effects.energy));
+    this.examBias += plan.effects.examBias;
+    this.pushToast(`📅 今日排程锁定：「${plan.cnTag}」— 家长面子 ${Math.round(this.face)}/100！`, 'info');
+    this.audioEvents.push('dilemma');
+    return true;
+  }
+
+  computeHorrorLevel() {
+    let h = 0;
+    // Low Sanity steadily erodes the sunny Shinkai anime filter into cold Analog VHS Horror!
+    if (this.sanity < 70) h += ((70 - this.sanity) / 70) * 0.55;
+    if (this.period.id === 'classroom_study') {
+      if (this.classroom.teacherState === 'warning') h = Math.max(h, 0.58);
+      if (this.classroom.teacherState === 'staring') h = Math.max(h, 0.94);
+    } else if (this.period.id === 'calisthenics') {
+      // Extreme Contrast: Bright cheerful track slowly turns uncannily robotic from beat 5 onward!
+      if (this.calisthenics.beatIndex >= 4) {
+        h = Math.max(h, 0.28 + (this.calisthenics.beatIndex - 3) * 0.11);
+      }
+    } else if (this.period.id === 'exam_critique') {
+      h = Math.max(h, this.activeExamReport?.teacherMood === 'furious' ? 0.88 : 0.65);
+    } else if (this.period.id === 'dorm_curfew' || this.dormBlackout) {
+      h = Math.max(h, 0.96);
+    }
+    return Math.max(0, Math.min(1, h));
+  }
+
+  enterClassroomStudy() {
+    this.periodIndex = 1;
+    this.period = PERIODS[1];
+    this.periodTimer = this.mode.studyDuration;
+    this.periodMaxTimer = this.mode.studyDuration;
+    this.clockHour = 8.0;
+    this.clockString = '08:00';
+    this.timeOfDay = 'day';
+    this.eightAmActive = false;
+    this.pings = [];
+    this.baits = [];
+    this.npcs = [];
+    this.noiseWaves = [];
+    this.sparks = [];
+    this.activeKeys.clear();
+
+    this.classroom = {
+      isStudying: false,
+      deskFocusGain: 0,
+      drowsiness: 0,
+      teacherState: 'writing',
+      teacherTimer: 3.0,
+      teacherAlertText: '班主任正在黑板写题：按住 [SPACE] 或 [E] 低头看书，松开喘口气回精力！',
+      caughtCount: 0,
+      perfectFakes: 0,
+    };
+    this.pushToast('📚 ② 08:00 进入高三教室！按住 [SPACE] 低头看书攒分，班主任回头时千万别发呆！', 'info');
+    this.audioEvents.push('bell');
+  }
+
+  enterCalisthenics() {
+    this.periodIndex = 2;
+    this.period = PERIODS[2];
+    this.periodTimer = this.mode.calisthenicsBeats * 2.4;
+    this.periodMaxTimer = this.periodTimer;
+    this.clockHour = 10.0;
+    this.clockString = '10:00';
+    this.timeOfDay = 'day';
+    this.activeKeys.clear();
+
+    const track = getLandmarkById('track');
+    this.player.x = track.pad.x;
+    this.player.y = 0;
+    this.player.z = track.pad.z;
+    this.player.onBike = false;
+    this.player.yaw = Math.PI; // Facing north toward the sports leader / camera!
+
+    const firstMove = CALISTHENICS_MOVES[0];
+    this.calisthenics = {
+      beatIndex: 0,
+      totalBeats: this.mode.calisthenicsBeats,
+      currentMove: firstMove,
+      beatTimer: 2.35,
+      beatDuration: 2.35,
+      hits: 0,
+      misses: 0,
+      streak: 0,
+      activePose: 'idle',
+      poseTimer: 0,
+      peHijacked: false,
+      feedbackText: `🎵 第九套广播体操！按下 [${firstMove.label}] ${firstMove.cn}`,
+    };
+    this.pushToast('🤸 ③ 10:00 课间操时间！和全班同学在操场一起按节拍做广播体操恢复体力心态！', 'win');
+    this.audioEvents.push('bell');
+  }
+
+  enterExamCritique() {
+    this.periodIndex = 3;
+    this.period = PERIODS[3];
+    this.periodTimer = 999;
+    this.periodMaxTimer = 999;
+    this.clockHour = 14.5;
+    this.clockString = '14:30';
+    this.timeOfDay = 'sunset';
+    this.activeKeys.clear();
+
+    const meta = this.getStageMeta();
+    // Compute REAL recorded 750-point Chinese Gaokao Mock Exam Score from your Day's performance!
+    const prevRecord = this.examRecords[this.examRecords.length - 1] || null;
+    const baseScore = 445 + (this.day - 1) * 26 + this.examBias;
+    const studyBonus = Math.round(this.classroom.deskFocusGain * 1.15);
+    const readyBonus = Math.round(this.readiness * 0.95);
+    const gritBonus = Math.round(this.calisthenics.hits * 4 + this.eightAmStreak * 10 - this.classroom.caughtCount * 16);
+    const total = Math.max(380, Math.min(726, baseScore + studyBonus + readyBonus + gritBonus));
+
+    // Authentic 150 / 150 / 150 / 300 subject breakdown totaling EXACTLY `total`!
+    const ratio = total / 750;
+    const chinese = Math.max(72, Math.min(142, Math.round(150 * (ratio * 0.96 + 0.03))));
+    const math = Math.max(60, Math.min(148, Math.round(150 * (ratio * 1.03 - 0.02))));
+    const english = Math.max(70, Math.min(146, Math.round(150 * (ratio * 1.01))));
+    const science = Math.max(140, Math.min(295, total - chinese - math - english));
+    const exactTotal = chinese + math + english + science;
+    const rank = Math.max(1, Math.min(480, Math.round((735 - exactTotal) * 1.35)));
+    const delta = prevRecord ? (exactTotal - prevRecord.total) : 0;
+
+    let critiqueCn = '';
+    let critiqueEn = '';
+    let teacherMood = 'furious';
+    if (exactTotal < meta.targetLine) {
+      critiqueCn = `「全班安静！站起来听着——这次${meta.examName}你只考了 ${exactTotal} 分（年级第 ${rank} 名），连 ${meta.targetLine} 分目标线都没摸到！课堂上还走神被我抓了 ${this.classroom.caughtCount} 次，你们是我带过最差的一届！今晚自习把错题抄三遍！」`;
+      critiqueEn = `"Silence! Stand up—you only scored ${exactTotal}/750 (Rank #${rank}), below our ${meta.targetLine} cutoff! Caught spacing out ${this.classroom.caughtCount}× in class. You are the worst class I have ever taught!"`;
+      teacherMood = 'furious';
+    } else if (exactTotal < meta.targetLine + 45) {
+      critiqueCn = `「考了 ${exactTotal} 分（年级第 ${rank} 名）就笑得出来了？别飘！提高一分干掉千人，隔壁实验班平均分比你高一截，数学大题还粗心丢分——现在松一口气，高考当天掉三十名！」`;
+      critiqueEn = `"Smiling over ${exactTotal}/750 (Rank #${rank})?! Don’t get cocky! One point beats a thousand rivals—Honor Class is still miles ahead. Relax for one second and drop 30 ranks on Gaokao day!"`;
+      teacherMood = 'stern';
+    } else {
+      critiqueCn = `「这次考了 ${exactTotal} 分（年级第 ${rank} 名），勉强能看。但别以为稳了！全国几千万考生都在拼命，你这次理综和英语还有压榨空间，晚上回去继续死磕！」`;
+      critiqueEn = `"${exactTotal}/750 (Rank #${rank}) is barely acceptable—do NOT think you are safe! Millions of students are grinding harder than you right now. Keep pushing tonight!"`;
+      teacherMood = 'strict';
+    }
+
+    const record = {
+      day: this.day,
+      examName: meta.examName,
+      targetLine: meta.targetLine,
+      total: exactTotal,
+      chinese,
+      math,
+      english,
+      science,
+      rank,
+      delta,
+      teacherMood,
+      critiqueCn,
+      critiqueEn,
+    };
+    this.examRecords.push(record);
+    this.activeExamReport = record;
+    this.face = Math.max(0, Math.min(100, this.face + (exactTotal >= meta.targetLine ? 14 : -14)));
+    this.score += Math.round(exactTotal * 0.8);
+    this.sanity = Math.max(8, this.sanity - (teacherMood === 'furious' ? 12 : 6));
+    this.horrorLevel = this.computeHorrorLevel();
+    this.pushToast(`📋 ④ 14:30 ${meta.examName}放榜：${exactTotal}/750（第 ${rank} 名）— 班主任正在讲台公开训话！`, 'warn');
+    this.audioEvents.push('horror_stare');
+  }
+
+  respondToCritique(optionIdx) {
+    if (!this.activeExamReport) return false;
+    this.activeExamReport = null;
+    this.ai.profile.dilemmasChosen += 1;
+    if (optionIdx === 0) {
+      // Quietly accept scolding & grind wrong-problem notebook
+      this.addReadiness(10);
+      this.conduct = Math.min(100, this.conduct + 8);
+      this.sanity = Math.max(6, this.sanity - 8);
+      this.score += 110;
+      this.pushToast('📝 低头默默整理错题本 (+10% 高考冲刺, +8 操行分, -8 心态)', 'info');
+    } else {
+      // Clench fists & vow to surpass next exam!
+      this.sanity = Math.min(100, this.sanity + 14);
+      this.energy = Math.max(8, this.energy - 8);
+      this.addReadiness(6);
+      this.score += 140;
+      this.pushToast('🔥 咬牙咽下委屈，暗下决心下次打翻身仗！(+14 心态, +140 分)', 'win');
+    }
+    this.audioEvents.push('good');
+    this.enterDormCurfew();
+    return true;
+  }
+
+  enterDormCurfew() {
+    this.periodIndex = 4;
+    this.period = PERIODS[4];
+    this.periodTimer = 16;
+    this.periodMaxTimer = 16;
+    this.clockHour = 23.5;
+    this.clockString = '23:30';
+    this.timeOfDay = 'blackout';
+    this.dormBlackout = true;
+    this.activeKeys.clear();
+
+    const dorm = getLandmarkById('dorm');
+    this.player.x = dorm.pad.x;
+    this.player.y = 0;
+    this.player.z = dorm.pad.z;
+    this.player.onBike = false;
+    this.currentZoneId = 'dorm';
+
+    this.triggerFlash('#0c1430', 0.45);
+    this.audioEvents.push('powercut');
+    this.activeDilemma = DORM_BLACKOUT_CHECK;
+    this.audioEvents.push('dilemma');
+    this.pushToast('🔦 ⑤ 23:30 宿舍强制熄灯！严禁上厕所，宿管手电筒开始扫射！', 'warn');
+  }
+
+  finishDayStage() {
+    this.dormBlackout = false;
+    if (this.day >= this.mode.totalDays) {
+      this.winGaokao();
+      return;
+    }
+    this.day += 1;
+    this.energy = Math.min(100, this.energy + 22);
+    this.sanity = Math.min(100, this.sanity + 12);
+    this.setupMorningSprint();
+  }
+
+  winGaokao() {
+    this.status = 'won';
+    this.assignmentsDone = this.examRecords.length;
+    const latest = this.examRecords[this.examRecords.length - 1];
+    const examBonus = latest ? latest.total : 580;
+    this.score += examBonus + Math.round(this.conduct * 8 + this.sanity * 5 + this.eightAmStreak * 120);
+    this.triggerFlash('#fbbf24', 0.35);
+    this.pushToast('🔔 高考终考铃响！考试结束，请考生立即停笔！', 'win');
+    this.audioEvents.push('submit');
+  }
+
+  // ============================================================================
+  // PLAYER INPUT ACTIONS ACROSS ALL 5 PERIODS
+  // ============================================================================
+
+  handleCalisthenicsInput(code) {
+    if (this.period.id !== 'calisthenics' || this.status !== 'playing') return false;
+    const expected = this.calisthenics.currentMove;
+    const matches = code === expected.key
+      || (expected.key === 'KeyW' && code === 'ArrowUp')
+      || (expected.key === 'KeyS' && code === 'ArrowDown')
+      || (expected.key === 'KeyA' && code === 'ArrowLeft')
+      || (expected.key === 'KeyD' && code === 'ArrowRight');
+
+    if (matches) {
+      this.calisthenics.hits += 1;
+      this.calisthenics.streak += 1;
+      this.calisthenics.activePose = expected.pose;
+      this.calisthenics.poseTimer = 0.65;
+      this.energy = Math.min(100, this.energy + 4.5);
+      this.sanity = Math.min(100, this.sanity + 5.5);
+      this.score += 75 + this.calisthenics.streak * 15;
+      this.addReadiness(2.5);
+      this.addBurst(this.player.x, 2.2, this.player.z, '#10f5b2', 12);
+      this.addFloater(this.player.x, 4.2, this.player.z, `🎵 动作标准! ×${this.calisthenics.streak}`, '#10f5b2');
+      this.audioEvents.push('checkin');
+      this.advanceCalisthenicsBeat();
+      return true;
+    }
+    return false;
+  }
+
+  advanceCalisthenicsBeat() {
+    this.calisthenics.beatIndex += 1;
+    if (this.calisthenics.beatIndex >= this.calisthenics.totalBeats) {
+      this.pushToast(`🤸 广播体操完成 (${this.calisthenics.hits}/${this.calisthenics.totalBeats})！准备进入下午模考放榜！`, 'win');
+      this.enterExamCritique();
+      return;
+    }
+    // Fun surprise on Day 2+: halfway through calisthenics, Math Teacher tries to hijack PE!
+    if (this.day >= 2 && this.calisthenics.beatIndex === 4 && !this.calisthenics.peHijacked) {
+      this.calisthenics.peHijacked = true;
+      this.pushToast('😈 广播突发通知：体育老师又“生病”了，做完操立刻回班考数学！', 'warn');
+    }
+    const nextMove = CALISTHENICS_MOVES[(this.calisthenics.beatIndex + Math.floor(this.rng() * 3)) % CALISTHENICS_MOVES.length];
+    this.calisthenics.currentMove = nextMove;
+    this.calisthenics.beatDuration = Math.max(1.7, 2.35 - this.day * 0.14);
+    this.calisthenics.beatTimer = this.calisthenics.beatDuration;
+    this.calisthenics.feedbackText = `🎵 第 ${this.calisthenics.beatIndex + 1}/${this.calisthenics.totalBeats} 拍：按下 [${nextMove.label}] ${nextMove.cn}`;
+  }
+
+  setClassroomStudying(val) {
+    this.classroom.isStudying = Boolean(val);
+  }
+
   toggleBike() {
-    if (this.status !== 'playing' || this.activeDilemma) return false;
+    if (this.status !== 'playing' || this.activeDilemma || this.period.id !== 'morning_sprint') return false;
     this.player.onBike = !this.player.onBike;
     this.audioEvents.push('bike');
     this.addFloater(this.player.x, 3.6, this.player.z, this.player.onBike ? '🚲 CAMPUS BIKE ON!' : '🏃 ON FOOT!', '#ffb800');
@@ -321,32 +690,27 @@ export class EightAmCampusGame {
   }
 
   activateJump() {
-    if (this.status !== 'playing' || this.activeDilemma || this.player.y > 0.08) return false;
+    if (this.status !== 'playing' || this.activeDilemma) return false;
+    if (this.period.id === 'calisthenics') return this.handleCalisthenicsInput('Space');
+    if (this.period.id !== 'morning_sprint' || this.player.y > 0.08) return false;
     this.player.vy = 11.4;
     this.audioEvents.push('jump');
     return true;
   }
 
   activateDash() {
-    if (this.status !== 'playing' || this.activeDilemma) return false;
+    if (this.status !== 'playing' || this.activeDilemma || this.period.id !== 'morning_sprint') return false;
     if (this.player.dashCooldown > 0 || this.energy < 6) return false;
     this.energy = Math.max(0, this.energy - 6);
     this.player.dashTime = 0.24;
     this.player.dashCooldown = 1.65;
-
-    let dx = 0;
-    let dz = 0;
+    let dx = 0; let dz = 0;
     if (this.activeKeys.has('KeyW') || this.activeKeys.has('ArrowUp')) dz -= 1;
     if (this.activeKeys.has('KeyS') || this.activeKeys.has('ArrowDown')) dz += 1;
     if (this.activeKeys.has('KeyA') || this.activeKeys.has('ArrowLeft')) dx -= 1;
     if (this.activeKeys.has('KeyD') || this.activeKeys.has('ArrowRight')) dx += 1;
-    if (dx === 0 && dz === 0) {
-      dx = Math.sin(this.player.yaw);
-      dz = Math.cos(this.player.yaw);
-    } else {
-      const m = Math.hypot(dx, dz);
-      dx /= m; dz /= m;
-    }
+    if (dx === 0 && dz === 0) { dx = Math.sin(this.player.yaw); dz = Math.cos(this.player.yaw); }
+    else { const m = Math.hypot(dx, dz); dx /= m; dz /= m; }
     this.player.dashDirX = dx;
     this.player.dashDirZ = dz;
     this.ai.profile.dashesUsed += 1;
@@ -360,20 +724,24 @@ export class EightAmCampusGame {
 
   activateFocusShield() {
     if (this.status !== 'playing' || this.activeDilemma) return false;
+    if (this.period.id === 'calisthenics') return this.handleCalisthenicsInput('Space');
+    if (this.period.id === 'classroom_study') {
+      this.classroom.isStudying = true;
+      return true;
+    }
     if (this.player.shieldCooldown > 0 || this.energy < 5) return false;
     this.energy = Math.max(0, this.energy - 5);
     this.player.shieldTime = this.player.shieldMaxTime;
-    this.player.shieldCooldown = 4.4;
+    this.player.shieldCooldown = 4.2;
     this.addShockwave(this.player.x, this.player.z, '#38e8ff', 6.0);
-    this.addFloater(this.player.x, 3.9, this.player.z, '🛡 PARRY / FAKE STUDY!', '#38e8ff');
+    this.addFloater(this.player.x, 3.9, this.player.z, '🛡 PARRY SHIELD!', '#38e8ff');
     this.audioEvents.push('shield');
     return true;
   }
 
   swatNearestPing() {
     if (this.status !== 'playing' || this.activeDilemma || this.pings.length === 0) return false;
-    let bestIdx = -1;
-    let bestD = Infinity;
+    let bestIdx = -1; let bestD = Infinity;
     for (let i = 0; i < this.pings.length; i++) {
       const d = Math.hypot(this.pings[i].x - this.player.x, this.pings[i].z - this.player.z);
       if (d < bestD) { bestD = d; bestIdx = i; }
@@ -383,7 +751,7 @@ export class EightAmCampusGame {
       this.score += 50;
       this.addBurst(p.x, p.y, p.z, '#38e8ff', 10);
       this.addFloater(p.x, 3.2, p.z, 'SHREDDED! +50', '#38e8ff');
-      this.ai.recordOutcome('PING_SWARM', 0.20, 'Student shredded Homework Bomb', this.elapsedSec);
+      this.ai.recordOutcome('PING_SWARM', 0.2, 'Shredded Homework Bomb', this.elapsedSec);
       this.audioEvents.push('good');
       return true;
     }
@@ -392,131 +760,53 @@ export class EightAmCampusGame {
 
   triggerZoneAction(isAlt = false) {
     if (this.status !== 'playing' || this.activeDilemma) return { ok: false, msg: 'Paused' };
-    if (this.player.actionCooldown > 0) return { ok: false, msg: 'Cooldown' };
+    if (this.period.id === 'classroom_study') {
+      this.classroom.isStudying = true;
+      return { ok: true, msg: 'Studying at desk' };
+    }
+    if (this.period.id !== 'morning_sprint' || this.player.actionCooldown > 0) return { ok: false, msg: 'Not in campus' };
 
     const z = this.currentZoneId;
-    if (!z) {
-      this.pushToast('Move into a glowing landmark plaza first! Follow the golden 3D arrow.', 'warn');
-      return { ok: false, msg: 'No zone' };
-    }
-
     if (z === 'exam') {
-      if (this.eightAmActive) {
-        this.completeMorningRollCall();
-        this.player.actionCooldown = 0.6;
-        return { ok: true, msg: '05:30 Bell Beat!' };
-      }
-      if (this.readiness >= this.mode.targetReadiness) {
-        this.winGaokao();
-        return { ok: true, msg: 'Entered Gaokao Hall!' };
-      }
-      this.pushToast(`Keep collecting Golden Key-Points & parrying! Readiness: ${Math.round(this.readiness)}% / 100%`, 'info');
-      return { ok: false, msg: 'Not ready yet' };
+      this.completeMorningRollCall();
+      return { ok: true, msg: 'Entered Teaching Hall!' };
     }
-
-    if (z === 'dorm') {
-      if (this.dormBlackout) {
-        this.conduct = Math.max(0, this.conduct - 8);
-        this.pushToast('🔦 23:30 Lights-Out! Freeze silently until Dorm Aunty passes!', 'warn');
-        this.audioEvents.push('hit');
-        this.player.actionCooldown = 1.0;
-        return { ok: false, msg: 'Blackout active' };
-      }
-      if (isAlt) {
-        this.energy = Math.min(100, this.energy + 18);
-        this.sanity = Math.min(100, this.sanity + 12);
-        this.player.actionCooldown = 1.6;
-        this.addFloater(this.player.x, 3.8, this.player.z, '🍜 HIDDEN SNACK +18E +12S', '#fbbf24');
-        this.audioEvents.push('good');
-        return { ok: true, msg: 'Snack eaten' };
-      }
-      this.energy = Math.min(100, this.energy + 38);
-      this.sanity = Math.min(100, this.sanity + 8);
-      this.player.actionCooldown = 2.0;
-      this.addBurst(this.player.x, 1.5, this.player.z, '#a78bfa', 14);
-      this.addFloater(this.player.x, 3.8, this.player.z, '🛌 BUNK POWER NAP +38E!', '#a78bfa');
-      this.audioEvents.push('good');
-      return { ok: true, msg: 'Napped' };
-    }
-
     if (z === 'canteen') {
-      if (isAlt) {
-        this.energy = Math.min(100, this.energy + 22);
-        this.player.speedBoostTime = 7.0;
-        this.player.actionCooldown = 1.6;
-        this.addFloater(this.player.x, 3.8, this.player.z, '🥟 HOT BAOZI! +22E +SPEED', '#ffb800');
-        this.audioEvents.push('good');
-        return { ok: true, msg: 'Baozi boost' };
-      }
-      const bonus = this.lunchRushActive ? 140 : 80;
-      this.energy = Math.min(100, this.energy + 44);
-      this.sanity = Math.min(100, this.sanity + 10);
-      this.score += bonus;
-      this.lunchRushActive = false;
+      this.energy = Math.min(100, this.energy + (isAlt ? 22 : 40));
+      this.sanity = Math.min(100, this.sanity + 8);
+      if (isAlt) this.player.speedBoostTime = 7.0;
       this.ai.profile.canteenMeals += 1;
-      this.player.actionCooldown = 2.0;
-      this.addBurst(this.player.x, 1.5, this.player.z, '#ffb800', 14);
-      this.addFloater(this.player.x, 3.8, this.player.z, `🍱 CANTEEN TRAY +44E +${bonus}!`, '#ffb800');
-      this.pushToast('🍱 Beat Auntie’s shaking spoon! Full hot meal restored +44 Energy!', 'win');
+      this.player.actionCooldown = 1.8;
+      this.addFloater(this.player.x, 3.8, this.player.z, isAlt ? '🥟 HOT BAOZI +22E' : '🍱 BREAKFAST TRAY +40E', '#ffb800');
       this.audioEvents.push('good');
-      return { ok: true, msg: 'Ate meal' };
+      return { ok: true, msg: 'Ate breakfast' };
     }
-
     if (z === 'cafe') {
-      // South Gate Iron Fence: Mom's Hot Thermos Soup!
-      const isMomHere = this.momSoupActive;
-      const sGain = isMomHere ? 36 : 16;
-      const eGain = isMomHere ? 28 : 14;
-      const pts = isMomHere ? 180 : 75;
-      this.sanity = Math.min(100, this.sanity + sGain);
-      this.energy = Math.min(100, this.energy + eGain);
-      this.score += pts;
+      this.sanity = Math.min(100, this.sanity + 32);
+      this.energy = Math.min(100, this.energy + 24);
       this.momSoupActive = false;
-      this.momSoupTimer = 0;
       this.ai.profile.soupGrabs += 1;
-      this.player.actionCooldown = 2.4;
-      this.addBurst(this.player.x, 1.5, this.player.z, '#ff4d8d', 16);
-      this.addFloater(this.player.x, 3.9, this.player.z, isMomHere ? `🍲 MOM'S HOT SOUP! +${sGain}S +${eGain}E` : `🧃 GATE DRINK +${sGain}S`, '#ff4d8d');
-      this.pushToast(isMomHere ? '🍲 Mom passed hot soup through the South Gate bars! Sanity & Energy restored!' : '🧃 Grabbed quick energy drink at South Gate!', 'win');
+      this.player.actionCooldown = 2.0;
+      this.addFloater(this.player.x, 3.9, this.player.z, '🍲 MOM’S HOT SOUP +32S!', '#ff4d8d');
       this.audioEvents.push('coin');
-      return { ok: true, msg: 'South Gate healed' };
+      return { ok: true, msg: 'Drank soup' };
     }
-
     if (z === 'track') {
-      this.sanity = Math.min(100, this.sanity + 22);
-      this.energy = Math.max(0, this.energy - 5);
-      this.score += 75;
+      this.sanity = Math.min(100, this.sanity + 20);
       this.ai.profile.trackJogs += 1;
       this.player.actionCooldown = 1.8;
-      this.addBurst(this.player.x, 1.2, this.player.z, '#fb7185', 14);
-      this.addFloater(this.player.x, 3.8, this.player.z, '🏃 EVENING WIND LAP +22S!', '#fb7185');
+      this.addFloater(this.player.x, 3.8, this.player.z, '🏃 BREATHE +20S', '#fb7185');
       this.audioEvents.push('good');
-      return { ok: true, msg: 'Jogged lap' };
+      return { ok: true, msg: 'Jogged' };
     }
-
-    if (z === 'library') {
-      this.energy = Math.min(100, this.energy + 20);
-      this.addReadiness(10, '💧 COLD WATER FOCUS +10%');
-      this.player.actionCooldown = 2.6;
-      this.addBurst(this.player.x, 1.5, this.player.z, '#38e8ff', 14);
+    if (z === 'dorm') {
+      this.energy = Math.min(100, this.energy + 28);
+      this.player.actionCooldown = 1.8;
+      this.addFloater(this.player.x, 3.8, this.player.z, '🛌 QUICK REST +28E', '#a78bfa');
       this.audioEvents.push('good');
-      return { ok: true, msg: 'Cold-water focus' };
+      return { ok: true, msg: 'Rested' };
     }
-
-    return { ok: false, msg: 'Unknown zone' };
-  }
-
-  addReadiness(amount, floaterText = null) {
-    const prev = this.readiness;
-    this.readiness = Math.min(this.mode.targetReadiness, this.readiness + amount);
-    this.assignmentProgress = this.readiness;
-    if (floaterText) {
-      this.addFloater(this.player.x, 4.1, this.player.z, floaterText, '#10f5b2');
-    }
-    if (prev < 100 && this.readiness >= 100) {
-      this.pushToast('🎓 GAOKAO READINESS 100%! Sprint to Teaching Hall [E] to ring the Final Gaokao Bell!', 'win');
-      this.audioEvents.push('submit');
-    }
+    return { ok: false, msg: 'Move into a landmark plaza!' };
   }
 
   completeMorningRollCall() {
@@ -524,23 +814,13 @@ export class EightAmCampusGame {
     this.eightAmStreak += 1;
     const bonus = 160 + this.eightAmStreak * 40;
     this.score += bonus;
-    this.flowMultiplier = Math.min(3.0, this.flowMultiplier + 0.35);
-    this.addReadiness(12);
+    this.flowMultiplier = Math.min(3.0, this.flowMultiplier + 0.3);
+    this.addReadiness(10);
     this.addShockwave(this.player.x, this.player.z, '#10f5b2', 9.0);
     this.addBurst(this.player.x, 1.8, this.player.z, '#10f5b2', 20);
-    this.addFloater(this.player.x, 4.3, this.player.z, `⚡ 05:30 BELL BEAT! +${bonus} & +12%`, '#10f5b2');
-    this.pushToast(`⚡ Made 05:30 Morning Reading! Streak ×${this.eightAmStreak} — now grab Golden Key-Points across campus!`, 'win');
     this.audioEvents.push('checkin');
-  }
-
-  winGaokao() {
-    this.status = 'won';
-    this.assignmentsDone = 1;
-    const bonus = Math.round(this.conduct * 10 + this.sanity * 6 + this.energy * 5 + this.eightAmStreak * 120);
-    this.score += 600 + bonus;
-    this.triggerFlash('#fbbf24', 0.35);
-    this.pushToast('🔔 FINAL GAOKAO BELL RINGS! YOU SURVIVED SENIOR HIGH!', 'win');
-    this.audioEvents.push('submit');
+    // Immediately cut cleanly into Period 2: 3D Seated High-School Classroom!
+    this.enterClassroomStudy();
   }
 
   resolveDilemma(optionIndex) {
@@ -552,80 +832,34 @@ export class EightAmCampusGame {
 
     if (d.id === 'dorm_check_2330') {
       if (optionIndex === 0) {
-        this.energy = Math.min(100, this.energy + 18);
+        this.energy = Math.min(100, this.energy + 20);
         this.score += 130;
-        this.addFloater(this.player.x, 4.0, this.player.z, '😴 FAKE SNORE PASSED! +130', '#10f5b2');
-        this.pushToast('😴 Dorm Aunty’s flashlight passed right over your blanket! +130 pts!', 'win');
+        this.pushToast('😴 装睡过关！宿管手电扫过床铺没发现破绽 (+130 分, +20 精力)', 'win');
       } else if (optionIndex === 1) {
-        this.addReadiness(14, '🔦 QUILT STUDY +14%!');
-        this.energy = Math.max(5, this.energy - 10);
+        this.addReadiness(16);
+        this.face = Math.min(100, this.face + 8);
         this.conduct = Math.max(0, this.conduct - 10);
-        this.pushToast('🔦 Secret under-quilt studying gave +14% Readiness (-10 Conduct risk)!', 'warn');
+        this.energy = Math.max(6, this.energy - 8);
+        this.pushToast('🔦 被窝打手电背了 3 页单词！(+16% 冲刺值, +8 家长面子, -10 操行分风险)', 'warn');
       } else {
-        if (this.rng() < 0.55) {
-          this.sanity = Math.min(100, this.sanity + 18);
+        if (this.rng() < 0.58) {
+          this.sanity = Math.min(100, this.sanity + 24);
           this.score += 150;
-          this.addFloater(this.player.x, 4.0, this.player.z, '🥷 BATHROOM STEALTH +150!', '#10f5b2');
-          this.pushToast('🥷 Ninja tiptoe succeeded! Survived the 23:30 no-bathroom curfew!', 'win');
+          this.pushToast('🥷 憋气踮脚成功溜去厕所！熬过了 23:30 熄灯禁令 (+150 分, +24 心态)', 'win');
         } else {
           this.score = Math.max(0, this.score - 150);
-          this.conduct = Math.max(0, this.conduct - 16);
-          this.sanity = Math.max(0, this.sanity - 12);
-          this.addFloater(this.player.x, 4.0, this.player.z, '🚨 CAUGHT BY DORM AUNTY! -150', '#ff3b5c');
-          this.pushToast('🚨 Dorm Aunty’s flashlight caught you in the hallway! -150 pts & -16 Conduct!', 'warn');
-          this.audioEvents.push('hit');
+          this.conduct = Math.max(0, this.conduct - 15);
+          this.face = Math.max(0, this.face - 12);
+          this.sanity = Math.max(0, this.sanity - 10);
+          this.pushToast('🚨 在走廊被宿管手电抓了个现行！通知家长 (-150 分, -15 操行分, -12 面子!)', 'warn');
+          this.audioEvents.push('horror_stare');
         }
       }
+      this.finishDayStage();
       return true;
     }
 
-    if (d.id === 'pe_stolen') {
-      if (optionIndex === 0) {
-        this.addReadiness(14);
-        this.conduct = Math.min(100, this.conduct + 10);
-        this.sanity = Math.max(0, this.sanity - 14);
-        this.pushToast('📝 Endured extra Math class (+14% Readiness, -14 Sanity).', 'info');
-      } else {
-        this.sanity = Math.min(100, this.sanity + 22);
-        this.conduct = Math.max(0, this.conduct - 10);
-        this.score += 80;
-        this.pushToast('⚽ Stole 5 minutes of Track sunshine (+22 Sanity, -10 Conduct)!', 'win');
-      }
-    } else if (d.id === 'deskmate_asleep') {
-      if (optionIndex === 0) {
-        this.sanity = Math.min(100, this.sanity + 18);
-        this.energy = Math.max(5, this.energy - 10);
-        this.score += 120;
-        this.pushToast('🤝 Saved your deskmate from the back-window Death Stare! +120 pts!', 'win');
-      } else {
-        this.addReadiness(12);
-        this.conduct = Math.min(100, this.conduct + 8);
-        this.sanity = Math.max(0, this.sanity - 8);
-        this.pushToast('📖 Kept grinding silently (+12% Readiness, +8 Conduct).', 'info');
-      }
-    } else if (d.id === 'mom_rain_soup') {
-      if (optionIndex === 0) {
-        this.sanity = Math.min(100, this.sanity + 30);
-        this.energy = Math.min(100, this.energy + 26);
-        this.score += 150;
-        this.pushToast('🍲 Mom’s hot thermos soup healed your soul! +30 Sanity, +26 Energy!', 'win');
-      } else {
-        this.addReadiness(15);
-        this.sanity = Math.max(0, this.sanity - 14);
-        this.pushToast('📚 Waved from the hallway and kept studying (+15% Readiness, -14 Sanity).', 'warn');
-      }
-    } else if (d.id === 'mock_rank_drop') {
-      if (optionIndex === 0) {
-        this.addReadiness(10);
-        this.player.speedBoostTime = 10.0;
-        this.energy = Math.max(5, this.energy - 10);
-        this.pushToast('🔥 Turned rank pressure into pure sprint fuel (+10% Readiness + Speed)!', 'win');
-      } else {
-        this.sanity = Math.min(100, this.sanity + 24);
-        this.energy = Math.min(100, this.energy + 14);
-        this.pushToast('🌅 Quiet sunset lap cleared your head (+24 Sanity, +14 Energy).', 'win');
-      }
-    } else if (d.customEffects && d.customEffects[optionIndex]) {
+    if (d.customEffects && d.customEffects[optionIndex]) {
       const fx = d.customEffects[optionIndex];
       this.conduct = Math.max(0, Math.min(100, this.conduct + (fx.wallet || 0)));
       this.energy = Math.max(0, Math.min(100, this.energy + (fx.energy || 0)));
@@ -636,123 +870,55 @@ export class EightAmCampusGame {
     return true;
   }
 
-  triggerDailyDilemma() {
-    const avail = GAOKAO_DILEMMAS.filter(x => !this.usedDilemmas.has(x.id));
-    const list = avail.length > 0 ? avail : GAOKAO_DILEMMAS;
-    const pick = list[Math.floor(this.rng() * list.length)];
-    this.usedDilemmas.add(pick.id);
-    this.activeDilemma = pick;
-    this.audioEvents.push('dilemma');
-  }
-
   executeAITactic(armId) {
-    if (armId === 'PING_SWARM') {
-      const count = this.mode.id === 'chaos' ? 3 : 2;
+    if (this.period.id !== 'morning_sprint') return;
+    if (armId === 'PING_SWARM' || armId === 'GROUP_FREELOADER') {
+      const count = 2;
       for (let i = 0; i < count; i++) {
         const ang = this.rng() * Math.PI * 2;
-        const dist = 21 + this.rng() * 8;
+        const dist = 20 + this.rng() * 7;
         this.pings.push({
           id: this.nextEntityId++,
-          x: Math.max(-48, Math.min(48, this.player.x + Math.cos(ang) * dist)),
+          x: Math.max(-46, Math.min(46, this.player.x + Math.cos(ang) * dist)),
           y: 2.0,
-          z: Math.max(-48, Math.min(48, this.player.z + Math.sin(ang) * dist)),
-          speed: 7.4 + this.day * 0.55,
+          z: Math.max(-46, Math.min(46, this.player.z + Math.sin(ang) * dist)),
+          speed: 7.0 + this.day * 0.6,
           radius: 1.2,
           label: 'WuSan 99+',
           badge: 99,
-          life: 11,
+          life: 10,
         });
       }
-      this.pushToast('📕 WuSan Homework Barrage incoming! Time [SPACE] to Perfect-Parry for +8%!', 'warn');
-      this.audioEvents.push('alert');
-    } else if (armId === 'FLASH_BAIT') {
-      // Surprise PE-Teacher-Fell-Sick / Milk-Tea Trap!
-      const px = (this.rng() - 0.5) * 44;
-      const pz = (this.rng() - 0.5) * 32;
-      this.baits.push({ id: this.nextEntityId++, x: px, z: pz, radius: 2.2, label: 'Fake PE Break', life: 10.5 });
-      this.pushToast('⚽ Surprise "PE Free Period" spotted! Careful—Math Teacher might ambush you!', 'warn');
-      this.audioEvents.push('alert');
-    } else if (armId === 'DORM_NOISE') {
-      const dorm = getLandmarkById('dorm');
-      this.noiseWaves.push({ id: this.nextEntityId++, x: dorm.pad.x, z: dorm.pad.z, radius: 2.0, maxRadius: 42, speed: 12.2, hitPlayer: false });
-      this.pushToast('📢 Midnight Bell Shockwave! Press [J] to Jump cleanly over the pink ring!', 'warn');
+      this.pushToast('📕 五三题海弹袭来！按 [SPACE] 完美格挡反杀 +8%！', 'warn');
       this.audioEvents.push('alert');
     } else if (armId === 'HALLWAY_CHATTER') {
       this.deathStareActive = true;
-      this.deathStareTimer = 6.8;
-      this.stareActTimer = 0;
-      const exam = getLandmarkById('exam');
-      this.npcs.push({
-        id: this.nextEntityId++,
-        x: exam.pad.x + (this.rng() - 0.5) * 18,
-        z: exam.pad.z + 6,
-        yaw: 0,
-        radius: 1.3,
-        speed: 6.8,
-        life: 9.0,
-        isHeadTeacher: true,
-        label: 'Head Teacher',
-      });
-      this.pushToast('👀 HEAD TEACHER DEATH STARE! Freeze or hold [SPACE] inside the crimson beam to FAKE STUDYING!', 'warn');
+      this.deathStareTimer = 6.0;
+      this.pushToast('👀 班主任在校门口开启死亡凝视！红光扫到时停步装学习可反赚 +125！', 'warn');
       this.audioEvents.push('alert');
-    } else if (armId === 'GROUP_FREELOADER') {
-      this.spawnGoldenSparks(2);
-      this.sanity = Math.max(0, this.sanity - 5);
-      this.pushToast('🚨 Surprise Pop-Quiz Siren! Dash to grab the Golden Key-Points!', 'warn');
+    } else if (armId === 'DORM_NOISE') {
+      const dorm = getLandmarkById('dorm');
+      this.noiseWaves.push({ id: this.nextEntityId++, x: dorm.pad.x, z: dorm.pad.z, radius: 2.0, maxRadius: 42, speed: 12.0, hitPlayer: false });
+      this.pushToast('📢 催命铃声波扩散！按 [J] 跳过去加分！', 'warn');
       this.audioEvents.push('alert');
-    } else if (armId === 'HIDDEN_FEE') {
-      this.sanity = Math.max(0, this.sanity - 9);
-      this.addFloater(this.player.x, 3.8, this.player.z, '📋 RANK ANXIETY -9S', '#ff3b5c');
-      this.pushToast('📋 Mock rankings posted! Grab Mom’s Soup at South Gate or jog the Track!', 'warn');
-      this.ai.recordOutcome('HIDDEN_FEE', 0.72, 'Mock ranking pressure hit', this.elapsedSec);
-      this.audioEvents.push('hit');
+    } else {
+      const px = (this.rng() - 0.5) * 32;
+      const pz = -14 + (this.rng() - 0.5) * 16;
+      this.baits.push({ id: this.nextEntityId++, x: px, z: pz, radius: 2.2, label: 'Fake PE', life: 9.5 });
+      this.pushToast('⚽ 路边出现“假体育课”陷阱，别踩进去！', 'warn');
+      this.audioEvents.push('alert');
     }
   }
 
-  updateCampusClock() {
-    const frac = 1 - Math.max(0, this.dayTimeLeft) / this.mode.dayDurationSec;
-    this.clockHour = 5.5 + frac * 18.2; // 05:30 -> 23:42
-    this.clockString = formatCampusClock(this.clockHour);
-
-    if (this.clockHour >= 23.5) this.timeOfDay = 'blackout';
-    else if (this.clockHour >= 20.0) this.timeOfDay = 'night';
-    else if (this.clockHour >= 17.4) this.timeOfDay = 'sunset';
-    else if (this.clockHour >= 8.2) this.timeOfDay = 'day';
-    else this.timeOfDay = 'morning_rush';
-
-    // 12:00 Canteen Lunch Rush surprise!
-    if (!this.lunchRushTriggeredToday && this.clockHour >= 11.8 && this.clockHour <= 13.5) {
-      this.lunchRushTriggeredToday = true;
-      this.lunchRushActive = true;
-      this.pushToast('🍱 12:00 LUNCH BELL! Sprint to 1st Canteen for Auntie’s bonus Hot Tray!', 'win');
-    }
-    if (this.lunchRushActive && this.clockHour > 14.5) this.lunchRushActive = false;
-
-    // 17:30 Mom arrives at South Gate iron fence with Hot Soup!
-    if (!this.momSoupActive && this.clockHour >= 17.4 && this.clockHour <= 17.8) {
-      this.momSoupActive = true;
-      this.momSoupTimer = 14.0;
-      this.pushToast('🍲 Mom arrived at South Gate iron fence with hot soup! (+36 Sanity, +28 Energy)', 'win');
-      this.audioEvents.push('coin');
-    }
-
-    // 23:30 Sharp Lights-Out!
-    const wasBlackout = this.dormBlackout;
-    this.dormBlackout = this.clockHour >= 23.5;
-    if (this.dormBlackout && !wasBlackout) {
-      this.triggerFlash('#0c1430', 0.48);
-      this.audioEvents.push('powercut');
-      this.pushToast('🔦 23:30 LIGHTS OUT! No bathroom allowed — Dorm Aunty flashlight sweeping!', 'warn');
-      if (!this.dormCheckTriggeredToday && !this.activeDilemma) {
-        this.dormCheckTriggeredToday = true;
-        this.activeDilemma = DORM_BLACKOUT_CHECK;
-        this.audioEvents.push('dilemma');
-      }
-    }
-  }
+  // ============================================================================
+  // MAIN 120FPS SIMULATION STEP (CLEANLY DISPATCHED BY CURRENT PERIOD!)
+  // ============================================================================
 
   step(dt) {
-    if (this.status !== 'playing' || this.activeDilemma) return;
+    if (this.status !== 'playing' || this.activeDilemma || this.activeExamReport || this.activePlanPrompt) {
+      this.horrorLevel = this.computeHorrorLevel();
+      return;
+    }
     const safeDt = Math.min(0.05, Math.max(0.0005, dt));
 
     if (this.hitStop > 0) {
@@ -764,31 +930,70 @@ export class EightAmCampusGame {
     this.screenShake = Math.max(0, this.screenShake - safeDt * 18);
     if (this.screenFlash.alpha > 0) this.screenFlash.alpha = Math.max(0, this.screenFlash.alpha - safeDt * 1.4);
 
-    if (this.momSoupActive) {
-      this.momSoupTimer -= safeDt;
-      if (this.momSoupTimer <= 0) this.momSoupActive = false;
+    // Tick common visual effects
+    for (let i = this.shockwaves.length - 1; i >= 0; i--) {
+      const sw = this.shockwaves[i];
+      sw.life -= safeDt;
+      sw.radius = sw.maxRadius * (1 - sw.life / sw.maxLife);
+      if (sw.life <= 0) this.shockwaves.splice(i, 1);
+    }
+    for (let i = this.floaters.length - 1; i >= 0; i--) {
+      const fl = this.floaters[i];
+      fl.life -= safeDt;
+      fl.y += safeDt * 2.2;
+      if (fl.life <= 0) this.floaters.splice(i, 1);
+    }
+    for (let i = this.toasts.length - 1; i >= 0; i--) {
+      this.toasts[i].ttl -= safeDt;
+      if (this.toasts[i].ttl <= 0) this.toasts.splice(i, 1);
     }
 
-    // 1. 05:30 AM Morning Reading Bell Sprint
-    if (this.eightAmActive) {
-      this.eightAmTimeLeft -= safeDt;
-      if (this.eightAmTimeLeft <= 0) {
-        this.eightAmActive = false;
-        this.eightAmStreak = 0;
-        this.conduct = Math.max(0, this.conduct - 16);
-        this.sanity = Math.max(0, this.sanity - 10);
-        this.flowMultiplier = 1.0;
-        this.triggerFlash('#ff3b5c', 0.34);
-        this.screenShake = 8;
-        this.addFloater(this.player.x, 4.0, this.player.z, '❌ LATE TO 05:30! -16 CONDUCT', '#ff3b5c');
-        this.pushToast('❌ Missed 05:30 Morning Reading! Standing outside classroom (-16 Conduct)!', 'warn');
-        this.audioEvents.push('hit');
-      }
+    if (this.period.id === 'morning_sprint') this.stepMorningSprint(safeDt);
+    else if (this.period.id === 'classroom_study') this.stepClassroomStudy(safeDt);
+    else if (this.period.id === 'calisthenics') this.stepCalisthenics(safeDt);
+    else if (this.period.id === 'dorm_curfew') {
+      this.auntyAngle = Math.sin(this.elapsedSec * 1.35) * 1.05;
     }
 
-    // 2. 120fps Fluid Movement + Bike + Jump + Dash
-    let ix = 0;
-    let iz = 0;
+    this.wallet = this.conduct;
+    this.dayTimeLeft = this.periodTimer;
+    this.horrorLevel = this.computeHorrorLevel();
+
+    // Loss checks
+    if (this.conduct <= 0) {
+      this.status = 'lost';
+      this.lossReason = '被叫家长停课：操行分归零——被班主任与宿管抓太多次了！';
+      this.audioEvents.push('lose');
+    } else if (this.energy <= 0) {
+      this.status = 'lost';
+      this.lossReason = '趴在课桌上彻底晕倒：精力耗尽——记得在课堂抬头喘气、操场做操和食堂吃饭！';
+      this.audioEvents.push('lose');
+    } else if (this.sanity <= 0) {
+      this.status = 'lost';
+      this.lossReason = '高三心态彻底崩盘：压力爆表——记得做广播体操、喝妈妈热汤并及时按 [G] 顶住微信轰炸！';
+      this.audioEvents.push('lose');
+    }
+  }
+
+  stepMorningSprint(safeDt) {
+    this.periodTimer -= safeDt;
+    this.eightAmTimeLeft = Math.max(0, this.periodTimer);
+    this.clockHour = 5.5 + (1 - Math.max(0, this.periodTimer) / this.periodMaxTimer) * 2.2;
+    this.clockString = formatCampusClock(this.clockHour);
+
+    if (this.periodTimer <= 0) {
+      this.eightAmActive = false;
+      this.eightAmStreak = 0;
+      this.conduct = Math.max(0, this.conduct - 14);
+      this.sanity = Math.max(0, this.sanity - 8);
+      this.pushToast('❌ 05:30 早读迟到！被班主任在门口记名 (-14 操行分)，赶紧坐回教室！', 'warn');
+      this.audioEvents.push('hit');
+      this.enterClassroomStudy();
+      return;
+    }
+
+    // 120fps Fluid Movement + Bike + Jump + Dash
+    let ix = 0; let iz = 0;
     if (this.activeKeys.has('KeyW') || this.activeKeys.has('ArrowUp')) iz -= 1;
     if (this.activeKeys.has('KeyS') || this.activeKeys.has('ArrowDown')) iz += 1;
     if (this.activeKeys.has('KeyA') || this.activeKeys.has('ArrowLeft')) ix -= 1;
@@ -809,20 +1014,16 @@ export class EightAmCampusGame {
       }
     } else if (ix !== 0 || iz !== 0) {
       const m = Math.hypot(ix, iz);
-      const tx = (ix / m) * baseSpeed;
-      const tz = (iz / m) * baseSpeed;
       const accel = 1 - Math.exp(-16 * safeDt);
-      this.player.vx += (tx - this.player.vx) * accel;
-      this.player.vz += (tz - this.player.vz) * accel;
+      this.player.vx += ((ix / m) * baseSpeed - this.player.vx) * accel;
+      this.player.vz += ((iz / m) * baseSpeed - this.player.vz) * accel;
     } else {
       const decel = Math.exp(-15 * safeDt);
       this.player.vx *= decel;
       this.player.vz *= decel;
     }
 
-    const rawX = this.player.x + this.player.vx * safeDt;
-    const rawZ = this.player.z + this.player.vz * safeDt;
-    const resolved = resolveWorldCollision(rawX, rawZ, 1.15);
+    const resolved = resolveWorldCollision(this.player.x + this.player.vx * safeDt, this.player.z + this.player.vz * safeDt, 1.15);
     this.player.x = resolved.x;
     this.player.z = resolved.z;
 
@@ -846,7 +1047,6 @@ export class EightAmCampusGame {
       this.player.tilt *= Math.exp(-10 * safeDt);
     }
 
-    // Cooldowns & Afterimages
     this.player.shieldTime = Math.max(0, this.player.shieldTime - safeDt);
     this.player.shieldCooldown = Math.max(0, this.player.shieldCooldown - safeDt);
     this.player.dashCooldown = Math.max(0, this.player.dashCooldown - safeDt);
@@ -857,117 +1057,30 @@ export class EightAmCampusGame {
       if (this.player.afterimages[i].life <= 0) this.player.afterimages.splice(i, 1);
     }
 
-    // 3. Landmark Effects & Instant 05:30 Check-In
+    this.energy = Math.max(0, this.energy - 0.9 * this.mode.drainMult * safeDt);
+
     const zone = getZoneAt(this.player.x, this.player.z);
     this.currentZoneId = zone ? zone.id : null;
-    if (this.currentZoneId === 'exam' && this.eightAmActive) {
+    if (this.currentZoneId === 'exam') {
       this.completeMorningRollCall();
-    }
-    if (this.currentZoneId === 'exam' && this.readiness >= this.mode.targetReadiness) {
-      this.winGaokao();
       return;
     }
 
-    // Gentle passive bonuses in Study Hall & Dorm (never forces boring grinding — action is faster!)
-    if (this.currentZoneId === 'library') {
-      this.addReadiness(2.8 * this.flowMultiplier * safeDt);
-      this.energy = Math.max(0, this.energy - 1.5 * this.mode.drainMult * safeDt);
-    } else if (this.currentZoneId === 'dorm' && !this.dormBlackout) {
-      this.energy = Math.min(100, this.energy + 3.2 * safeDt);
-      this.sanity = Math.min(100, this.sanity + 2.0 * safeDt);
-    } else {
-      this.energy = Math.max(0, this.energy - 1.35 * this.mode.drainMult * safeDt);
-      this.sanity = Math.max(0, this.sanity - 0.55 * this.mode.drainMult * safeDt);
-    }
-
-    // 4. Collectible 3D Golden Key-Point Orbs (Active Action Gaokao Readiness!)
-    this.sparkSpawnTimer -= safeDt;
-    if (this.sparkSpawnTimer <= 0) {
-      this.sparkSpawnTimer = 5.2;
-      this.spawnGoldenSparks(1);
-    }
+    // Collect Golden Key-Points
     for (let i = this.sparks.length - 1; i >= 0; i--) {
       const sp = this.sparks[i];
-      sp.life -= safeDt;
-      if (sp.life <= 0) { this.sparks.splice(i, 1); continue; }
-      if (Math.hypot(sp.x - this.player.x, sp.z - this.player.z) < 2.6) {
+      if (Math.hypot(sp.x - this.player.x, sp.z - this.player.z) < 2.7) {
         this.sparks.splice(i, 1);
-        this.score += Math.round(115 * this.flowMultiplier);
-        this.flowMultiplier = Math.min(3.0, this.flowMultiplier + 0.15);
+        this.score += 120;
         this.ai.profile.sparksCollected += 1;
         this.addBurst(sp.x, 1.8, sp.z, '#fbbf24', 16);
-        this.addShockwave(sp.x, sp.z, '#fbbf24', 5.2);
-        this.addReadiness(11, `✨ ${sp.label} +11%!`);
+        this.addShockwave(sp.x, sp.z, '#fbbf24', 5.0);
+        this.addReadiness(9, `✨ ${sp.label} +9%!`);
         this.audioEvents.push('coin');
       }
     }
 
-    // 5. Head Teacher's Back-Window Death Stare — FREEZE / FAKE STUDY STEALTH GAMEPLAY!
-    if (this.deathStareActive) {
-      this.deathStareTimer -= safeDt;
-      this.deathStareAngle = Math.sin(this.elapsedSec * 1.45) * 0.72;
-      const exam = getLandmarkById('exam');
-      const dx = this.player.x - exam.pad.x;
-      const dz = this.player.z - exam.pad.z;
-      const dist = Math.hypot(dx, dz);
-      const angToPlayer = Math.atan2(dx, dz);
-      const inCone = dist < 24 && Math.abs(angToPlayer - this.deathStareAngle) < 0.30;
-
-      if (inCone) {
-        const isFrozenOrShielding = horizSpeed < 1.2 || this.player.shieldTime > 0;
-        if (isFrozenOrShielding) {
-          // Player froze / held [SPACE] to pretend to study! Reward Oscar-level acting!
-          this.stareActTimer += safeDt;
-          if (this.stareActTimer >= 0.75) {
-            this.stareActTimer = -2.0; // reward once per sweep
-            this.score += 125;
-            this.addReadiness(6);
-            this.ai.profile.stareFakeActs += 1;
-            this.addBurst(this.player.x, 2.0, this.player.z, '#10f5b2', 14);
-            this.addFloater(this.player.x, 4.1, this.player.z, '🎭 FAKE STUDY PASSED! +125', '#10f5b2');
-            this.ai.recordOutcome('HALLWAY_CHATTER', 0.10, 'Player fooled Head Teacher Death Stare!', this.elapsedSec);
-            this.audioEvents.push('checkin');
-          }
-        } else {
-          // Caught running inside crimson Death Stare!
-          this.sanity = Math.max(0, this.sanity - 12 * safeDt);
-          this.conduct = Math.max(0, this.conduct - 10 * safeDt);
-          if (this.auntyAlertTime <= 0) {
-            this.auntyAlertTime = 1.4;
-            this.ai.profile.stareCaught += 1;
-            this.triggerFlash('#ff2a4b', 0.28);
-            this.addFloater(this.player.x, 4.0, this.player.z, '👀 CAUGHT RUNNING! FREEZE!', '#ff3b5c');
-            this.ai.recordOutcome('HALLWAY_CHATTER', 0.90, 'Caught student moving under Death Stare!', this.elapsedSec);
-            this.audioEvents.push('hit');
-          }
-        }
-      }
-      if (this.deathStareTimer <= 0) this.deathStareActive = false;
-    }
-
-    // 6. 23:30 Dorm Aunty Physical Flashlight Sweep
-    this.auntyAlertTime = Math.max(0, this.auntyAlertTime - safeDt);
-    if (this.dormBlackout) {
-      this.auntyAngle = Math.sin(this.elapsedSec * 1.35) * 1.05;
-      const dorm = getLandmarkById('dorm');
-      const dx = this.player.x - dorm.pad.x;
-      const dz = this.player.z - dorm.pad.z;
-      const dist = Math.hypot(dx, dz);
-      const ang = Math.atan2(dz, dx);
-      if (dist < 15 && Math.abs(ang - this.auntyAngle) < 0.28 && horizSpeed > 1.8 && this.auntyAlertTime <= 0) {
-        this.auntyAlertTime = 1.8;
-        this.score = Math.max(0, this.score - 150);
-        this.conduct = Math.max(0, this.conduct - 14);
-        this.sanity = Math.max(0, this.sanity - 10);
-        this.screenShake = 8;
-        this.triggerFlash('#fef08a', 0.35);
-        this.addFloater(this.player.x, 4.1, this.player.z, '🔦 CAUGHT AWAKE! -150', '#ff3b5c');
-        this.pushToast('🔦 Caught moving inside Dorm Aunty’s 23:30 flashlight beam! -150 pts!', 'warn');
-        this.audioEvents.push('hit');
-      }
-    }
-
-    // 7. Update 3D Homework Bombs, Fake PE Traps, Patrols & Shockwaves
+    // Homework Bombs + Perfect Parry
     for (let i = this.pings.length - 1; i >= 0; i--) {
       const p = this.pings[i];
       p.life -= safeDt;
@@ -976,103 +1089,55 @@ export class EightAmCampusGame {
       const d = Math.hypot(dx, dz) || 1;
       p.x += (dx / d) * p.speed * safeDt;
       p.z += (dz / d) * p.speed * safeDt;
-
-      if (this.player.shieldTime > 0 && d < 3.5) {
-        const isPerfect = (this.player.shieldMaxTime - this.player.shieldTime) <= 0.7;
+      if (this.player.shieldTime > 0 && d < 3.6) {
         this.pings.splice(i, 1);
         this.ai.profile.shieldBlocks += 1;
-        if (isPerfect) {
-          this.ai.profile.perfectParries += 1;
-          this.score += 140;
-          this.addReadiness(8, '⚡ PERFECT PARRY! +8%');
-          this.flowMultiplier = Math.min(3.0, this.flowMultiplier + 0.25);
-          this.hitStop = 0.048;
-          this.screenShake = 5.5;
-          this.triggerFlash('#10f5b2', 0.24);
-          this.addShockwave(this.player.x, this.player.z, '#10f5b2', 8.5);
-          this.addBurst(p.x, p.y, p.z, '#10f5b2', 20);
-          this.ai.recordOutcome('PING_SWARM', 0.04, 'Perfect-Parried WuSan Homework Bomb!', this.elapsedSec);
-          this.audioEvents.push('parry');
-        } else {
-          this.score += 80;
-          this.addBurst(p.x, p.y, p.z, '#38e8ff', 12);
-          this.addFloater(p.x, 3.2, p.z, 'BLOCKED +80', '#38e8ff');
-          this.ai.recordOutcome('PING_SWARM', 0.14, 'Blocked Homework Bomb', this.elapsedSec);
-          this.audioEvents.push('good');
-        }
+        this.ai.profile.perfectParries += 1;
+        this.score += 140;
+        this.addReadiness(8, '⚡ PERFECT PARRY! +8%');
+        this.hitStop = 0.048;
+        this.screenShake = 5.5;
+        this.triggerFlash('#10f5b2', 0.24);
+        this.addShockwave(this.player.x, this.player.z, '#10f5b2', 8.5);
+        this.addBurst(p.x, p.y, p.z, '#10f5b2', 20);
+        this.ai.recordOutcome('PING_SWARM', 0.04, 'Parried Homework Bomb', this.elapsedSec);
+        this.audioEvents.push('parry');
         continue;
       }
-
       if (d < 1.9 && this.player.dashTime <= 0) {
         this.pings.splice(i, 1);
-        this.sanity = Math.max(0, this.sanity - 11);
-        this.energy = Math.max(0, this.energy - 7);
-        this.flowMultiplier = 1.0;
+        this.sanity = Math.max(0, this.sanity - 10);
         this.ai.profile.pingsHit += 1;
-        this.screenShake = 8;
-        this.triggerFlash('#ff3b5c', 0.28);
-        this.addBurst(p.x, p.y, p.z, '#ff3b5c', 16);
-        this.addFloater(this.player.x, 3.8, this.player.z, '📕 HOMEWORK HIT -11S!', '#ff3b5c');
-        this.ai.recordOutcome('PING_SWARM', 0.90, 'Homework Bomb broke focus!', this.elapsedSec);
+        this.screenShake = 7;
+        this.addFloater(this.player.x, 3.8, this.player.z, '📕 五三轰炸 -10心态!', '#ff3b5c');
+        this.ai.recordOutcome('PING_SWARM', 0.9, 'Homework hit', this.elapsedSec);
         this.audioEvents.push('hit');
         continue;
       }
-      if (p.life <= 0) {
-        this.pings.splice(i, 1);
-        this.ai.recordOutcome('PING_SWARM', 0.18, 'Outran Homework Bomb', this.elapsedSec);
-      }
+      if (p.life <= 0) this.pings.splice(i, 1);
     }
 
+    // Fake PE Traps
     for (let i = this.baits.length - 1; i >= 0; i--) {
       const b = this.baits[i];
       b.life -= safeDt;
       if (Math.hypot(b.x - this.player.x, b.z - this.player.z) < b.radius + 1.2) {
-        // SURPRISE: Fake PE Class Ambush! Spawns 2 fast Homework Bombs + drains Sanity!
         this.baits.splice(i, 1);
-        this.sanity = Math.max(0, this.sanity - 12);
+        this.sanity = Math.max(0, this.sanity - 10);
         this.ai.profile.baitsTaken += 1;
-        this.screenShake = 6;
-        this.triggerFlash('#ffb800', 0.26);
-        this.addFloater(b.x, 3.6, b.z, '😈 PE CANCELLED! MATH AMBUSH!', '#ffb800');
-        this.pushToast('😈 "PE Teacher fell sick!" It was a Math Pop-Quiz trap! (-12 Sanity)', 'warn');
-        this.ai.recordOutcome('FLASH_BAIT', 0.92, 'Student fell for Fake PE Ambush!', this.elapsedSec);
+        this.addFloater(b.x, 3.6, b.z, '😈 假体育课陷阱!', '#ffb800');
+        this.ai.recordOutcome('FLASH_BAIT', 0.9, 'Fell for Fake PE', this.elapsedSec);
         this.audioEvents.push('hit');
         continue;
       }
       if (b.life <= 0) {
         this.baits.splice(i, 1);
-        this.score += 70;
         this.ai.profile.baitsResisted += 1;
-        this.addFloater(this.player.x, 3.6, this.player.z, 'SAW THROUGH FAKE PE! +70', '#10f5b2');
-        this.ai.recordOutcome('FLASH_BAIT', 0.08, 'Resisted Fake PE Trap', this.elapsedSec);
+        this.ai.recordOutcome('FLASH_BAIT', 0.1, 'Avoided trap', this.elapsedSec);
       }
     }
 
-    for (let i = this.npcs.length - 1; i >= 0; i--) {
-      const n = this.npcs[i];
-      n.life -= safeDt;
-      const dx = this.player.x - n.x;
-      const dz = this.player.z - n.z;
-      const d = Math.hypot(dx, dz) || 1;
-      n.yaw = Math.atan2(dx, dz);
-      n.x += (dx / d) * n.speed * safeDt;
-      n.z += (dz / d) * n.speed * safeDt;
-      if (d < 2.2 && this.player.dashTime <= 0 && this.player.shieldTime <= 0) {
-        this.npcs.splice(i, 1);
-        this.conduct = Math.max(0, this.conduct - 10);
-        this.sanity = Math.max(0, this.sanity - 9);
-        this.screenShake = 6;
-        this.addFloater(this.player.x, 3.8, this.player.z, '👀 HALLWAY LECTURE! -10 CONDUCT', '#fb923c');
-        this.ai.recordOutcome('HALLWAY_CHATTER', 0.85, 'Head Teacher caught student in hallway!', this.elapsedSec);
-        this.audioEvents.push('hit');
-        continue;
-      }
-      if (n.life <= 0) {
-        this.npcs.splice(i, 1);
-        this.score += 55;
-      }
-    }
-
+    // Shockwaves
     for (let i = this.noiseWaves.length - 1; i >= 0; i--) {
       const w = this.noiseWaves[i];
       w.radius += w.speed * safeDt;
@@ -1082,89 +1147,121 @@ export class EightAmCampusGame {
         if (this.player.y > 0.7 || this.player.dashTime > 0 || this.player.shieldTime > 0) {
           this.score += 55;
           this.ai.profile.jumpsOverNoise += 1;
-          this.addFloater(this.player.x, 3.8, this.player.z, '⬆ JUMPED SHOCKWAVE! +55', '#10f5b2');
-          this.ai.recordOutcome('DORM_NOISE', 0.08, 'Jumped cleanly over Shockwave!', this.elapsedSec);
+          this.addFloater(this.player.x, 3.8, this.player.z, '⬆ 完美起跳! +55', '#10f5b2');
+          this.ai.recordOutcome('DORM_NOISE', 0.08, 'Jumped shockwave', this.elapsedSec);
           this.audioEvents.push('good');
         } else {
-          this.sanity = Math.max(0, this.sanity - 10);
-          this.energy = Math.max(0, this.energy - 6);
-          this.screenShake = 5.5;
-          this.addFloater(this.player.x, 3.6, this.player.z, '📢 BELL STRESS -10S!', '#ff4d8d');
-          this.ai.recordOutcome('DORM_NOISE', 0.84, 'Shockwave rattled student!', this.elapsedSec);
+          this.sanity = Math.max(0, this.sanity - 9);
+          this.addFloater(this.player.x, 3.6, this.player.z, '📢 铃声震慑 -9心态', '#ff4d8d');
           this.audioEvents.push('hit');
         }
       }
       if (w.radius >= w.maxRadius) this.noiseWaves.splice(i, 1);
     }
 
-    // 8. Visual Floaters, Shockwaves & Toasts
-    for (let i = this.shockwaves.length - 1; i >= 0; i--) {
-      const sw = this.shockwaves[i];
-      sw.life -= safeDt;
-      sw.radius = sw.maxRadius * (1 - sw.life / sw.maxLife);
-      if (sw.life <= 0) this.shockwaves.splice(i, 1);
-    }
-    for (let i = this.floaters.length - 1; i >= 0; i--) {
-      const fl = this.floaters[i];
-      fl.life -= safeDt;
-      fl.y += safeDt * 2.2;
-      if (fl.life <= 0) this.floaters.splice(i, 1);
-    }
-    for (let i = this.toasts.length - 1; i >= 0; i--) {
-      this.toasts[i].ttl -= safeDt;
-      if (this.toasts[i].ttl <= 0) this.toasts.splice(i, 1);
+    // Outdoor Death Stare
+    if (this.deathStareActive) {
+      this.deathStareTimer -= safeDt;
+      this.deathStareAngle = Math.sin(this.elapsedSec * 1.45) * 0.72;
+      if (this.deathStareTimer <= 0) this.deathStareActive = false;
     }
 
-    // 9. Online UCB1 AI Head Teacher Director Tick
     this.ai.observe(safeDt, this);
     this.aiTimer -= safeDt;
     if (this.aiTimer <= 0) {
-      this.aiTimer = Math.max(3.2, this.mode.aiInterval - this.day * 0.25);
+      this.aiTimer = this.mode.aiInterval;
       const dec = this.ai.chooseNextAction(this);
       this.executeAITactic(dec.armId);
     }
+  }
 
-    // 10. Advance 05:30 -> 23:30 Clock & Day Progression (Survive Day 5 -> Final Gaokao Bell Victory!)
-    this.dayTimeLeft -= safeDt;
-    this.updateCampusClock();
+  // PERIOD 2: 3D Seated High-School Classroom Desk View!
+  stepClassroomStudy(safeDt) {
+    this.periodTimer -= safeDt;
+    this.clockHour = 8.0 + (1 - Math.max(0, this.periodTimer) / this.periodMaxTimer) * 1.9;
+    this.clockString = formatCampusClock(this.clockHour);
 
-    if (this.dayTimeLeft <= 0) {
-      if (this.day >= this.mode.totalDays) {
-        this.winGaokao();
-        return;
-      }
-      this.day += 1;
-      this.daysLeftLabel = Math.max(1, this.mode.totalDays - this.day + 1);
-      this.dayTimeLeft = this.mode.dayDurationSec;
-      this.dormBlackout = false;
-      this.dormCheckTriggeredToday = false;
-      this.lunchRushTriggeredToday = false;
-      this.lunchRushActive = false;
-      this.eightAmActive = true;
-      this.eightAmTimeLeft = 18.0;
-      this.updateCampusClock();
-      this.spawnGoldenSparks(2);
-      this.pushToast(`🔔 DAY ${this.day}/${this.mode.totalDays} · 05:30 AM! Only ${this.daysLeftLabel} day(s) to Gaokao!`, 'warn');
-      this.audioEvents.push('bell');
-      this.triggerDailyDilemma();
+    const c = this.classroom;
+    const holdingKey = this.activeKeys.has('Space') || this.activeKeys.has('KeyE') || c.isStudying;
+    c.isStudying = holdingKey;
+
+    if (holdingKey) {
+      c.deskFocusGain = Math.min(100, c.deskFocusGain + 4.8 * safeDt);
+      this.addReadiness(1.3 * safeDt);
+      this.score += Math.round(18 * safeDt);
+      this.energy = Math.max(4, this.energy - 3.6 * this.mode.drainMult * safeDt);
+      c.drowsiness = Math.min(100, c.drowsiness + 6.5 * safeDt);
+    } else {
+      // Catching breath at desk recovers Energy & clears drowsiness—but risky if Head Teacher turns around!
+      this.energy = Math.min(100, this.energy + 7.2 * safeDt);
+      this.sanity = Math.min(100, this.sanity + 3.4 * safeDt);
+      c.drowsiness = Math.max(0, c.drowsiness - 18 * safeDt);
     }
 
-    // Sync compatibility alias
-    this.wallet = this.conduct;
+    // Head Teacher AI Podium State Machine: Writing -> Chalk Stops Warning (1.05s) -> SUDDEN STARE!
+    c.teacherTimer -= safeDt;
+    if (c.teacherTimer <= 0) {
+      if (c.teacherState === 'writing') {
+        c.teacherState = 'warning';
+        c.teacherTimer = Math.max(0.85, 1.18 - this.day * 0.08);
+        c.teacherAlertText = '⚠️ 粉笔声骤停！日光灯管开始闪烁……班主任正在转身，快按住 [SPACE] 低头！';
+        this.audioEvents.push('chalk_stop');
+      } else if (c.teacherState === 'warning') {
+        c.teacherState = 'staring';
+        c.teacherTimer = 2.25;
+        if (holdingKey) {
+          c.perfectFakes += 1;
+          this.ai.profile.stareFakeActs += 1;
+          this.score += 110;
+          c.deskFocusGain = Math.min(100, c.deskFocusGain + 7);
+          c.teacherAlertText = '🎭 屏息装作狂记笔记！后门那双眼睛和讲台红光缓缓移开了 (+110 分！)';
+          this.ai.recordOutcome('HALLWAY_CHATTER', 0.1, 'Fooled classroom teacher!', this.elapsedSec);
+          this.audioEvents.push('checkin');
+        } else {
+          c.caughtCount += 1;
+          this.ai.profile.stareCaught += 1;
+          this.conduct = Math.max(0, this.conduct - 12);
+          this.face = Math.max(0, this.face - 6);
+          this.sanity = Math.max(0, this.sanity - 10);
+          this.screenShake = 9;
+          this.triggerFlash('#ff2244', 0.42);
+          c.teacherAlertText = '🚨 被盯死了！「第 4 排那个同学！抬着头看什么呢？！站起来！」(-12 操行分!)';
+          this.ai.recordOutcome('HALLWAY_CHATTER', 0.92, 'Caught daydreaming in class!', this.elapsedSec);
+          this.audioEvents.push('horror_stare');
+        }
+      } else {
+        c.teacherState = 'writing';
+        c.teacherTimer = 2.6 + this.rng() * 1.8;
+        c.teacherAlertText = '班主任转回黑板写板书：按住 [SPACE] 狂刷模考分，或松手快速回精力！';
+      }
+    } else if (c.teacherState === 'staring' && !holdingKey && c.teacherTimer < 1.85) {
+      // Continuously draining Conduct if you STILL refuse to look at your book during his glare!
+      this.conduct = Math.max(0, this.conduct - 6 * safeDt);
+      this.sanity = Math.max(0, this.sanity - 7 * safeDt);
+    }
 
-    // 11. Loss Conditions (Pure Senior High!)
-    if (this.conduct <= 0) {
-      this.status = 'lost';
-      this.lossReason = 'CALLED TO PARENTS’ OFFICE: Conduct hit 0 — caught too many times by the Head Teacher & Dorm Aunty!';
-      this.audioEvents.push('lose');
-    } else if (this.energy <= 0) {
-      this.status = 'lost';
-      this.lossReason = 'PASSED OUT AT DESK: Energy hit 0% — 05:30 AM wake-ups finally broke you! Eat at 1st Canteen or Bunk Nap!';
-      this.audioEvents.push('lose');
-    } else if (this.sanity <= 0) {
-      this.status = 'lost';
-      this.lossReason = 'GAOKAO BURNOUT: Sanity hit 0% — grab Mom’s Soup at South Gate, jog the Track, or Parry Homework Bombs!';
-      this.audioEvents.push('lose');
+    if (this.periodTimer <= 0) {
+      this.pushToast('🔔 10:00 课间操铃响！全体走出教室，前往操场做广播体操！', 'win');
+      this.enterCalisthenics();
+    }
+  }
+
+  // PERIOD 3: 3D Red Track Ninth Broadcast Calisthenics Rhythm!
+  stepCalisthenics(safeDt) {
+    const cal = this.calisthenics;
+    if (cal.poseTimer > 0) {
+      cal.poseTimer -= safeDt;
+      if (cal.poseTimer <= 0) cal.activePose = 'idle';
+    }
+    this.periodTimer = Math.max(0, this.periodTimer - safeDt);
+    cal.beatTimer -= safeDt;
+    if (cal.beatTimer <= 0) {
+      cal.misses += 1;
+      cal.streak = 0;
+      this.conduct = Math.max(0, this.conduct - 3);
+      this.addFloater(this.player.x, 4.0, this.player.z, '❌ 慢了一拍！体委瞪了你一眼', '#fb923c');
+      this.audioEvents.push('hit');
+      this.advanceCalisthenicsBeat();
     }
   }
 }

@@ -3,29 +3,39 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>GAOKAO 05:30 · 高三最后五天 — 120fps 3D Chinese Senior High Survival Sandbox</title>
-  <meta name="description" content="Looks like a dreamy Makoto Shinkai anime high school—until 05:30 AM slams you into the brutal, hilarious, thrilling final 5 days of Chinese Senior High (高三) against an adaptive UCB1 AI Head Teacher Director." />
+  <title>GAOKAO 05:30 · 高三录像带 — Shinkai Anime × Chinese Parents × Analog Horror 3D</title>
+  <meta name="description" content="Extreme-contrast 120fps 3D Chinese Senior High survival simulator: opens like a sunny Makoto Shinkai anime, then fractures into VHS/CCTV Analog Horror across 3 full Gaokao countdown days—3D classroom desk study, 12-student broadcast calisthenics, 750-pt recorded exam critiques, 42 real parent/teacher WeChat pressure pop-ups, and 23:30 night-vision dorm rules." />
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
-  <!-- Fullscreen 120fps Three.js 3D WebGL Canvas -->
+  <!-- Fullscreen 120fps 4x MSAA Bloom Three.js 3D WebGL Canvas -->
   <canvas id="sceneCanvas"></canvas>
 
-  <!-- Screen Flash & 3D-Projected Floating Combat Text Layer -->
+  <!-- Extreme-Contrast Analog Horror VHS / CRT Scanline + CCTV Watermark Layer -->
+  <div id="vhsLayer" class="vhs-layer" aria-hidden="true">
+    <div class="vhs-scanlines"></div>
+    <div class="vhs-vignette"></div>
+    <div class="vhs-cctv mono" id="cctvStamp">
+      <span class="rec-dot">●</span> REC · CAM-04 [高三4班后门监控] · <span id="cctvTime">2026-05-17 08:00:00</span>
+    </div>
+  </div>
+
+  <!-- Screen Flash, Mental Fatigue Vignette & 3D Floating Combat Text -->
   <div id="screenFlash" class="screen-flash"></div>
+  <div id="fatigueVignette" class="fatigue-vignette" aria-hidden="true"></div>
   <div id="floaterLayer" class="floater-layer" aria-hidden="true"></div>
 
-  <!-- Floating HUD Overlay (pointer-events only on interactive cards/buttons) -->
+  <!-- Floating HUD Overlay -->
   <div class="hud-root">
-    <!-- Top-Left: Brand, Gaokao Countdown Badge, 120fps Readout & 3 Survival Bars -->
+    <!-- Top-Left: Brand, Stage Countdown & 4 《中国式家长》Survival Bars -->
     <section class="hud-tl">
       <div class="glass-card brand-card">
         <div class="brand-row">
-          <span class="stamp">高三3D</span>
+          <span class="stamp">高三录像</span>
           <div>
             <div class="brand-title">GAOKAO <span>05:30</span></div>
             <div class="brand-tags">
-              <span class="act-pill" id="actBadge">高三冲刺 · SENIOR HIGH</span>
+              <span class="act-pill" id="actBadge">DAY 1/3 · 距高考 100 天</span>
               <span class="fps-pill mono" id="fpsBadge">120 FPS</span>
             </div>
           </div>
@@ -35,46 +45,58 @@
             <div class="stat-head"><span>CONDUCT 操行分</span><strong class="mono" id="walletVal">100</strong></div>
             <div class="bar"><div class="bar-fill fill-mint" id="walletBar" style="width:100%"></div></div>
           </div>
+          <div class="stat-row" id="faceRow">
+            <div class="stat-head"><span>FAMILY FACE 家长面子</span><strong class="mono" id="faceVal">62</strong></div>
+            <div class="bar"><div class="bar-fill fill-rose" id="faceBar" style="width:62%"></div></div>
+          </div>
           <div class="stat-row" id="energyRow">
             <div class="stat-head"><span>ENERGY 精力</span><strong class="mono" id="energyVal">88%</strong></div>
             <div class="bar"><div class="bar-fill fill-gold" id="energyBar" style="width:88%"></div></div>
           </div>
           <div class="stat-row" id="sanityRow">
-            <div class="stat-head"><span>SANITY 心态</span><strong class="mono" id="sanityVal">88%</strong></div>
+            <div class="stat-head"><span>SANITY 心态 (抗压)</span><strong class="mono" id="sanityVal">88%</strong></div>
             <div class="bar"><div class="bar-fill fill-violet" id="sanityBar" style="width:88%"></div></div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- Top-Center: Dynamic 05:30->23:30 Clock, Gaokao Readiness Bar, Live Goal Pill & Interactive 4-Step Tutorial Card -->
+    <!-- Top-Center: 5-Period Daily High-School Timetable + Clock + Live Goal Pill + Guided Tutorial -->
     <section class="hud-tc">
       <div class="glass-card clock-card" id="clockCard">
         <div class="clock-top">
-          <span class="day-tag" id="dayLabel">DAY 1/5 · 05:30 BELL</span>
+          <span class="day-tag" id="dayLabel">STAGE 1/3 · 05:30 早读</span>
           <strong class="mono clock-num" id="clockVal">05:30</strong>
-          <span class="score-chip mono" id="scoreChip">SCORE 0 · 🔥0×</span>
+          <span class="score-chip mono" id="scoreChip">SCORE 0 · 最新模考 —</span>
+        </div>
+        <!-- Crystal-Clear 5-Period Daily High-School Schedule Strip -->
+        <div class="period-strip" id="periodStrip">
+          <span class="p-node active" data-pidx="0">① 早读</span>
+          <span class="p-node" data-pidx="1">② 教室</span>
+          <span class="p-node" data-pidx="2">③ 广播操</span>
+          <span class="p-node" data-pidx="3">④ 放榜训话</span>
+          <span class="p-node" data-pidx="4">⑤ 23:30查寝</span>
         </div>
         <div class="paper-bar-wrap">
-          <div class="paper-bar-fill" id="paperBarFill" style="width:0%"></div>
-          <span class="paper-bar-text mono" id="paperBarText">✨ GAOKAO READINESS 高考冲刺: 0%</span>
+          <div class="paper-bar-fill" id="paperBarFill" style="width:16%"></div>
+          <span class="paper-bar-text mono" id="paperBarText">✨ 备考状态 READINESS: 16%</span>
         </div>
       </div>
-      <div id="goalPill" class="goal-pill">🧭 Follow the golden 3D arrow!</div>
+      <div id="goalPill" class="goal-pill">🧭 跟着金色 3D 箭头冲进教学楼！</div>
       <div id="toastBar" class="ticker-pill hidden"></div>
 
-      <!-- Interactive Non-Blocking 4-Step Live Guided Tutorial Banner -->
+      <!-- Interactive Non-Blocking 3-Step Guided Tutorial Banner -->
       <div id="tutorialCard" class="glass-card tutorial-card hidden">
         <div class="tut-head">
-          <span class="tut-badge" id="tutBadge">TUTORIAL · 新手引导 1/4</span>
+          <span class="tut-badge" id="tutBadge">TUTORIAL · 新手引导 1/3</span>
           <button id="tutSkipBtn" class="micro-link" type="button">Skip 跳过教程 ×</button>
         </div>
-        <div class="tut-title" id="tutTitle">Step 1/4 · Beat the 05:30 Morning Bell</div>
+        <div class="tut-title" id="tutTitle">Step 1/3</div>
         <div class="tut-cn" id="tutCn"></div>
         <div class="tut-en" id="tutEn"></div>
         <div class="tut-foot">
           <span class="tut-key mono" id="tutKey">WASD → Teaching Hall</span>
-          <button id="tutNextBtn" class="btn btn-mint btn-sm hidden" type="button">✓ Start Gaokao Run / 开始高三实战!</button>
+          <button id="tutNextBtn" class="btn btn-mint btn-sm hidden" type="button">✓ 明白，开始完整体验!</button>
         </div>
       </div>
     </section>
@@ -101,7 +123,7 @@
               <button id="resetMemBtn" class="micro-link" type="button">Reset Memory</button>
             </div>
             <div class="weak-val" id="weaknessVal">Calibrating Habits…</div>
-            <div class="weak-reason" id="aiReasonVal">Watching your 05:30 sprints, parries &amp; fake-study timing…</div>
+            <div class="weak-reason" id="aiReasonVal">Watching your desk focus, parries &amp; pressure tolerance…</div>
           </div>
 
           <div class="spark-box">
@@ -144,72 +166,104 @@
       </div>
     </aside>
 
-    <!-- Bottom-Left: Live 2D Campus Mini-Radar -->
-    <section class="hud-bl">
+    <!-- Bottom-Left: Live 2D Campus Mini-Radar (Hides cleanly indoors!) -->
+    <section class="hud-bl" id="radarWrap">
       <div class="glass-card radar-card">
         <canvas id="radarCanvas" width="136" height="136"></canvas>
         <div class="radar-label" id="zoneLabel">Dorm 402 · 高三宿舍</div>
       </div>
     </section>
 
-    <!-- Bottom-Center: Tactile Arcade Action Bar & Mode Switcher -->
+    <!-- Bottom-Center: Context-Aware Period Controls (Outdoor Sprint Dock | 3D Classroom Desk Panel | 3D Calisthenics Rhythm Panel) -->
     <section class="hud-bc">
+      <!-- Period 2: Dedicated 3D Classroom Desk Interactive Study Panel -->
+      <div id="classroomHud" class="glass-card special-hud hidden">
+        <div class="sh-top">
+          <span class="sh-pill" id="teacherStateBadge">🟢 班主任正在黑板写题</span>
+          <span class="mono sh-timer" id="classTimerVal">剩余 34s</span>
+        </div>
+        <div class="sh-alert" id="classAlertText">按住 [SPACE] 或下方按钮低头看书攒 750 分模考成绩，松开抬头喘气回精力！</div>
+        <div class="sh-bar-row">
+          <span>本节听课掌握度</span>
+          <div class="bar sh-bar"><div class="bar-fill fill-mint" id="deskFocusBar" style="width:0%"></div></div>
+          <strong class="mono" id="deskFocusVal">0%</strong>
+        </div>
+        <div class="sh-actions">
+          <button id="holdStudyBtn" class="btn btn-primary btn-lg" type="button">📖 按住 [SPACE] / 长按此处低头看书 (Hold to Study)</button>
+        </div>
+      </div>
+
+      <!-- Period 3: Dedicated 3D Track Ninth Broadcast Calisthenics Rhythm Panel -->
+      <div id="calisthenicsHud" class="glass-card special-hud hidden">
+        <div class="sh-top">
+          <span class="sh-pill pill-mint" id="calBeatBadge">🎵 第九套广播体操 · 第 1/10 拍</span>
+          <span class="mono sh-timer" id="calStreakBadge">连击 🔥0×</span>
+        </div>
+        <div class="cal-prompt" id="calMovePrompt">按下 [W / ↑] 伸展运动 · Arms Up!</div>
+        <div class="bar sh-bar"><div class="bar-fill fill-gold" id="calBeatBar" style="width:100%"></div></div>
+        <div class="cal-keys">
+          <button class="btn btn-gold" data-cal-key="KeyW" type="button">W ↑ 伸展</button>
+          <button class="btn btn-cyan" data-cal-key="KeyA" type="button">A ← 扩胸</button>
+          <button class="btn btn-cyan" data-cal-key="KeyD" type="button">D → 体侧</button>
+          <button class="btn btn-ghost" data-cal-key="KeyS" type="button">S ↓ 弯腰</button>
+          <button class="btn btn-mint" data-cal-key="Space" type="button">SPACE 跳跃</button>
+        </div>
+      </div>
+
+      <!-- Standard Outdoor Dock & Global Bar -->
       <div class="glass-card dock-card">
         <div class="dock-modes">
-          <button class="mode-btn active" data-mode="survival" type="button">5-Day Gaokao</button>
+          <button class="mode-btn active" data-mode="survival" type="button">3-Stage Gaokao</button>
           <button class="mode-btn" data-mode="daily" type="button">Daily Seed</button>
-          <button class="mode-btn" data-mode="chaos" type="button">90s Sprint</button>
+          <button class="mode-btn" data-mode="chaos" type="button">1-Day Blitz</button>
           <button id="camBtn" class="btn btn-ghost btn-sm" type="button">[V] Cam: 45° 3D</button>
           <button id="muteBtn" class="btn btn-ghost btn-sm" type="button">SFX: On</button>
-          <button id="tutorialBtn" class="btn btn-gold btn-sm" type="button">? 教程 Tutorial</button>
+          <button id="tutorialBtn" class="btn btn-gold btn-sm" type="button">? 教程</button>
           <button id="replayIntroBtn" class="btn btn-ghost btn-sm" type="button">🎬 Intro</button>
           <button id="restartBtn" class="btn btn-primary btn-sm" type="button">New Run</button>
         </div>
-        <div class="dock-actions">
+        <div class="dock-actions" id="outdoorActions">
           <button id="bikeBtn" class="btn btn-gold" type="button">[B] Campus Bike</button>
           <button id="dashBtn" class="btn btn-gold" type="button">[SHIFT] Sprint Dash</button>
-          <button id="shieldBtn" class="btn btn-cyan" type="button">[SPACE] Parry / Fake Study</button>
+          <button id="shieldBtn" class="btn btn-cyan" type="button">[SPACE] Parry</button>
           <button id="jumpBtn" class="btn btn-ghost" type="button">[J] Jump</button>
-          <button id="zoneActionBtn" class="btn btn-mint" type="button">[E] Power Nap</button>
-          <button id="altActionBtn" class="btn btn-ghost" type="button">[R] Hidden Snack</button>
+          <button id="zoneActionBtn" class="btn btn-mint" type="button">[E] Enter Plaza</button>
+          <button id="altActionBtn" class="btn btn-ghost" type="button">[R] Alt</button>
           <button id="swatBtn" class="btn btn-ghost" type="button">[F] Shred (0)</button>
         </div>
       </div>
     </section>
 
-    <!-- Bottom-Right: Suffocating Chinese Family / Parent-Group / Teacher WeChat Pressure Notification Stack! -->
+    <!-- Bottom-Right: 42-Quote Suffocating Chinese Family / Parent-Group / Teacher WeChat Pressure Stack -->
     <aside class="hud-br" aria-live="polite">
       <div id="familyStack" class="family-stack"></div>
     </aside>
   </div>
 
-  <!-- Mental Fatigue Vignette when 2-3 Pressure Messages Pile Up Unread -->
-  <div id="fatigueVignette" class="fatigue-vignette" aria-hidden="true"></div>
-
   <!-- 1. Start Poster Overlay -->
   <div id="startOverlay" class="overlay">
     <div class="modal-card modal-start">
       <div class="poster-top">
-        <span class="pill pill-red">LARPATHON 2026 · 120FPS 3D CHINESE SENIOR HIGH</span>
-        <span class="cn-ribbon">看似新海诚日漫 · 实则中国高三五点半</span>
+        <span class="pill pill-red">LARPATHON 2026 · SHINKAI ANIME × CHINESE PARENTS × ANALOG HORROR 3D</span>
+        <span class="cn-ribbon">极致反差 · 看似新海诚日漫，实则高三模拟恐怖</span>
       </div>
-      <h1>GAOKAO <span>05:30</span> · 高三最后五天</h1>
+      <h1>GAOKAO <span>05:30</span> · 高三录像带</h1>
       <p class="modal-desc">
-        It opens like a dreamy Japanese anime high school—then the <strong>05:30 AM bell</strong> slams you into the brutal, hilarious, exhausting final 5 days before China’s <strong>Gaokao</strong>.
-        No boring quizzes: sprint bells, freeze to <strong>Fake-Study under the Head Teacher’s red Death Stare</strong>, parry 3D <strong>WuSan Homework Bombs</strong>, dodge <strong>“PE Teacher Fell Sick” Math ambushes</strong>, grab <strong>Mom’s Hot Soup at South Gate</strong>, and survive the <strong>23:30 No-Bathroom Dorm Flashlight Check</strong>!
+        It opens like a sunlit Makoto Shinkai high-school anime—then fractures into cold fluorescent <strong>VHS / CCTV Analog Horror</strong> across <strong>3 structured Gaokao Countdown Days</strong> (5 clear periods per day):
+        sprint <strong>05:30 bells</strong>, sit inside a <strong>3D classroom</strong> hiding from your Head Teacher’s 180° red-eyed stare, perform <strong>12-student broadcast calisthenics</strong>, face <strong>recorded 750-pt exam podium critiques</strong>, endure <strong>42 real Chinese parent/teacher WeChat pressure pop-ups</strong>, and survive <strong>23:30 night-vision dorm rules</strong>.
       </p>
       <div class="how-grid">
         <div class="how-item">
-          <strong>1. Guided 4-Step Tutorial</strong>
-          <span>New here? Follow the glowing <strong>3D Golden Arrow</strong> at your feet—learn every skill live in 20 seconds!</span>
+          <strong>1. Clear 3-Day × 5-Period Loop</strong>
+          <span>① 05:30 Sprint → ② 3D Classroom Desk → ③ 12-Student Track Exercises → ④ 750-pt Exam Critique → ⑤ 23:30 Dorm Rules!</span>
         </div>
         <div class="how-item">
-          <strong>2. Action, Stealth &amp; Surprises</strong>
-          <span><code>WASD</code> Move · <code>SHIFT</code> Dash · <code>SPACE</code> Parry &amp; Fake-Study · <code>J</code> Jump · <code>V</code> 45° / Chase 3D Cam!</span>
+          <strong>2. 《中国式家长》+ Analog Horror</strong>
+          <span>Balance <strong>Conduct, Family Face, Energy &amp; Sanity</strong> while VHS scanlines, fluorescent flickers &amp; 42 WeChat pings close in!</span>
         </div>
         <div class="how-item">
-          <strong>3. Adaptive AI + Sunset Finale</strong>
-          <span>Online <strong>UCB1 AI Head Teacher</strong> + <strong>6 Free LLMs</strong> adapt to break your rhythm. Ring the Final Gaokao Bell for the 3D Sunset Finale!</span>
+          <strong>3. Adaptive UCB1 + Sunset Catharsis</strong>
+          <span>Online RL Head Teacher + 6 Free LLMs adapt to your habits. Ring the Final Gaokao Bell to shatter the VHS static into Golden Sunset!</span>
         </div>
       </div>
       <div class="modal-actions">
@@ -220,11 +274,57 @@
     </div>
   </div>
 
-  <!-- 2. Interactive High-School Decision Card Overlay (23:30 Flashlight Check, PE Stolen, Mom's Soup, Live LLM!) -->
+  <!-- 2. 《中国式家长》Daily Schedule Planner Overlay (Day 2 & Day 3 Start) -->
+  <div id="planOverlay" class="overlay hidden">
+    <div class="modal-card modal-plan">
+      <div class="poster-top">
+        <span class="pill pill-gold" id="planBadge">《中国式家长》每日排课表</span>
+        <span class="cn-ribbon" id="planCountdown">距高考 30 天</span>
+      </div>
+      <h2>Choose Today’s High-School Survival Schedule · 安排今日高三日程</h2>
+      <p class="modal-desc">Every choice shapes your 750-pt Mock Exam score, your Parents’ Face (家长面子), and how hard the VHS Mental Stress hits today.</p>
+      <div class="dilemma-options" id="planOptions"></div>
+    </div>
+  </div>
+
+  <!-- 3. Period 4: Recorded 750-Pt Mock Exam Score Sheet & 3D Head Teacher Podium Critique (Lower docked so 3D Teacher looms above!) -->
+  <div id="examOverlay" class="overlay overlay-podium hidden">
+    <div class="modal-card modal-exam">
+      <div class="poster-top">
+        <span class="pill pill-red" id="examBadge">CAM-04 · 14:30 模考放榜与讲台训话</span>
+        <span class="cn-ribbon" id="examRankBadge">年级排名 #—</span>
+      </div>
+      <div class="exam-header-row">
+        <h2 id="examTitle">一模成绩单 · 518 / 750</h2>
+        <span class="exam-delta mono" id="examDelta">目标线 535</span>
+      </div>
+      <div class="exam-subjects mono" id="examSubjects"></div>
+      <div class="exam-history" id="examHistory"></div>
+      <div class="critique-box">
+        <div class="critique-speaker">👀 班主任在讲台上指着你公开训话 · HEAD TEACHER PODIUM CRITIQUE:</div>
+        <div class="critique-cn" id="critiqueCn"></div>
+        <div class="critique-en" id="critiqueEn"></div>
+      </div>
+      <div class="dilemma-options">
+        <button id="critOpt0" class="dilemma-btn" type="button">
+          <span class="opt-k">PRESS [1]</span>
+          <strong>低头默默记错题 (Accept &amp; Grind)</strong>
+          <small>+10% Readiness, +8 Conduct, -8 Sanity</small>
+        </button>
+        <button id="critOpt1" class="dilemma-btn" type="button">
+          <span class="opt-k">PRESS [2]</span>
+          <strong>咬牙咽下委屈，发誓下次反超 (Clench Fists)</strong>
+          <small>+14 Sanity, +140 Score, +6% Readiness, -8 Energy</small>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. Interactive Decision Card Overlay (23:30 Night-Vision Dorm Rules / Live LLM!) -->
   <div id="dilemmaOverlay" class="overlay hidden">
     <div class="modal-card modal-dilemma">
       <div class="poster-top">
-        <span class="pill pill-gold" id="dilemmaBadge">REAL-LIFE HIGH SCHOOL CHOICE</span>
+        <span class="pill pill-gold" id="dilemmaBadge">NV-CAM 402 · 23:30 宿舍规则</span>
         <span class="cn-ribbon" id="dilemmaCn">23:30 查寝手电</span>
       </div>
       <h2 id="dilemmaTitle">Campus Choice</h2>
@@ -233,15 +333,16 @@
     </div>
   </div>
 
-  <!-- 3. Post-Run AI Behavioral Coping Debrief Overlay -->
+  <!-- 5. Post-Run AI Behavioral Coping Debrief & Full 3-Exam Growth Transcript -->
   <div id="endOverlay" class="overlay hidden">
     <div class="modal-card modal-end">
       <div class="poster-top">
-        <span class="pill pill-red" id="endPill">GAOKAO COUNTDOWN COMPLETE</span>
+        <span class="pill pill-red" id="endPill">GAOKAO TAPE COMPLETE</span>
         <span class="cn-ribbon" id="endNemesisTag">AI HEAD TEACHER SAVED</span>
       </div>
       <h2 id="endTitle">Senior High Result</h2>
       <p class="modal-desc" id="endReason"></p>
+      <div class="exam-history" id="endTranscript"></div>
       <div class="debrief-box">
         <div class="debrief-head">
           <span>AI HEAD TEACHER BEHAVIORAL DEBRIEF</span>
@@ -250,14 +351,14 @@
         <ul id="debriefList"></ul>
       </div>
       <div class="modal-actions">
-        <button id="playAgainBtn" class="btn btn-primary btn-lg" type="button">🔥 One More Countdown! (AI Remembers)</button>
-        <button id="watchCreditsBtn" class="btn btn-gold btn-lg" type="button">🌅 Watch Gaokao Sunset Finale</button>
-        <button id="tryChaosBtn" class="btn btn-ghost btn-lg" type="button">Try 90s Final Sprint</button>
+        <button id="playAgainBtn" class="btn btn-primary btn-lg" type="button">🔥 Replay Tape (AI Remembers)</button>
+        <button id="watchCreditsBtn" class="btn btn-gold btn-lg" type="button">🌅 Watch Sunset Graduation Finale</button>
+        <button id="tryChaosBtn" class="btn btn-ghost btn-lg" type="button">Try 1-Day Blitz</button>
       </div>
     </div>
   </div>
 
-  <!-- 4. Real-Time In-Engine 3D Opening & Graduation Sunset Cinema Layer -->
+  <!-- 6. Real-Time In-Engine 3D Opening & Graduation Sunset Cinema Layer -->
   <div id="cinemaLayer" class="cinema-layer hidden" aria-live="polite">
     <div class="cinema-bar cinema-bar-top">
       <div class="cinema-top-left">
@@ -267,30 +368,27 @@
       <button id="cineSkipBtn" class="cinema-skip-btn" type="button">Skip [ESC] ▶</button>
     </div>
 
-    <!-- Reality-Slam Center Impact Card ("05:30 AM · WAKE UP. NOT TOKYO.") -->
     <div id="cineSlamBox" class="cinema-slam hidden">
       <div class="slam-clock mono" id="cineSlamClock">05:30 AM</div>
       <div class="slam-title" id="cineSlamTitle">WAKE UP. NOT TOKYO.</div>
-      <div class="slam-sub" id="cineSlamSub">CHINESE SENIOR HIGH · 醒醒！这里是中国高三（高考最后 5 天）</div>
+      <div class="slam-sub" id="cineSlamSub">CHINESE SENIOR HIGH · 醒醒！这里是中国高三</div>
     </div>
 
-    <!-- Gaokao Final Bell Sunset Thank-You & Credits Card (Over Swirling Draft-Paper Confetti!) -->
     <div id="cineCreditsBox" class="cinema-credits hidden">
-      <div class="credits-tag">🔔 FINAL GAOKAO BELL · THANK YOU FOR PLAYING</div>
-      <h2 class="credits-title">GAOKAO <span>05:30</span> · 高三最后五天</h2>
+      <div class="credits-tag">🔔 TAPE ENDED · FINAL GAOKAO BELL · THANK YOU FOR PLAYING</div>
+      <h2 class="credits-title">GAOKAO <span>05:30</span> · 高三录像带</h2>
       <p class="credits-quote">
-        “It never looked like a carefree Japanese anime — it was 05:30 bells, back-window stares, and 23:30 flashlights. And yet, when the final bell rang, the sunset belonged to you.”
-        <br /><span>「它从来不是轻松的日漫，却在高考终考铃响的那一刻，把最耀眼的黄昏留给了拼尽全力的你。」</span>
+        “The tape stopped. The back-door camera turned off. It never looked like a carefree anime — and yet, when the final Gaokao bell rang, the sunset belonged to you.”
+        <br /><span>「录像带停了。后门监控关了。终考铃响的那一刻，最耀眼的黄昏终于属于拼尽全力的你。」</span>
       </p>
-      <div class="credits-stats mono" id="cineCreditsStats">SCORE 0 · CONDUCT 100 · 🔥0× 05:30 BELLS</div>
-      <div class="credits-meta">Built in 6 Hours for LARPATHON 2026 · 120fps Three.js · Online UCB1 AI Head Teacher + 6 Free LLMs</div>
+      <div class="credits-stats mono" id="cineCreditsStats">SCORE 0 · CONDUCT 100</div>
+      <div class="credits-meta">Built in 6 Hours for LARPATHON 2026 · 120fps Three.js · Online UCB1 AI + 6 Free LLMs</div>
       <div class="credits-actions">
-        <button id="cineDebriefBtn" class="btn btn-mint btn-lg" type="button">📊 View AI Coping Debrief</button>
+        <button id="cineDebriefBtn" class="btn btn-mint btn-lg" type="button">📊 View Full 750-pt Transcript &amp; Debrief</button>
         <button id="cineReplayBtn" class="btn btn-primary btn-lg" type="button">🔥 Play Again (AI Remembers)</button>
       </div>
     </div>
 
-    <!-- Bottom Cinema Letterbox Bar + Anime Film Subtitles + Progress Hairline -->
     <div class="cinema-bar cinema-bar-bottom">
       <div class="cinema-subs" id="cineSubs">
         <div class="sub-en" id="cineSubEn"></div>
