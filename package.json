@@ -1,0 +1,10 @@
+{
+  "name": "eight-am-campus-3d",
+  "version": "1.0.0",
+  "description": "8AM Campus 3D — 120fps 3D Open Chinese Campus Survival Sandbox with Adaptive UCB1 AI Nemesis (Larpathon 2026)",
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/*.test.mjs"
+  },
+  "license": "MIT"
+}
