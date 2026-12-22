@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>8AM Campus 3D · 从高三到大学 — 120fps 3D Chinese Student AI Survival Sandbox</title>
-  <meta name="description" content="120fps Three.js 3D Chinese campus sandbox: survive Act I Senior High (05:30 AM bell, Head Teacher Death Stare, 23:30 no-bathroom blackout) then graduate into Act II University (Shared Bike, ¥300 budget, adaptive UCB1 AI Nemesis)." />
+  <title>GAOKAO 05:30 · 高三最后五天 — 120fps 3D Chinese Senior High Survival Sandbox</title>
+  <meta name="description" content="Looks like a dreamy Makoto Shinkai anime high school—until 05:30 AM slams you into the brutal, hilarious, thrilling final 5 days of Chinese Senior High (高三) against an adaptive UCB1 AI Head Teacher Director." />
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
@@ -17,37 +17,37 @@
 
   <!-- Floating HUD Overlay (pointer-events only on interactive cards/buttons) -->
   <div class="hud-root">
-    <!-- Top-Left: Brand, Act Badge, 120fps Readout & 3 Survival Bars -->
+    <!-- Top-Left: Brand, Gaokao Countdown Badge, 120fps Readout & 3 Survival Bars -->
     <section class="hud-tl">
       <div class="glass-card brand-card">
         <div class="brand-row">
-          <span class="stamp">早八3D</span>
+          <span class="stamp">高三3D</span>
           <div>
-            <div class="brand-title">8AM CAMPUS <span>3D</span></div>
+            <div class="brand-title">GAOKAO <span>05:30</span></div>
             <div class="brand-tags">
-              <span class="act-pill" id="actBadge">ACT I · 高三 SENIOR HIGH</span>
+              <span class="act-pill" id="actBadge">高三冲刺 · SENIOR HIGH</span>
               <span class="fps-pill mono" id="fpsBadge">120 FPS</span>
             </div>
           </div>
         </div>
         <div class="bars-grid">
           <div class="stat-row" id="walletRow">
-            <div class="stat-head"><span>WALLET 生活费</span><strong class="mono" id="walletVal">$42.00</strong></div>
-            <div class="bar"><div class="bar-fill fill-mint" id="walletBar" style="width:84%"></div></div>
+            <div class="stat-head"><span>CONDUCT 操行分</span><strong class="mono" id="walletVal">100</strong></div>
+            <div class="bar"><div class="bar-fill fill-mint" id="walletBar" style="width:100%"></div></div>
           </div>
           <div class="stat-row" id="energyRow">
             <div class="stat-head"><span>ENERGY 精力</span><strong class="mono" id="energyVal">88%</strong></div>
             <div class="bar"><div class="bar-fill fill-gold" id="energyBar" style="width:88%"></div></div>
           </div>
           <div class="stat-row" id="sanityRow">
-            <div class="stat-head"><span>SANITY 心态</span><strong class="mono" id="sanityVal">86%</strong></div>
-            <div class="bar"><div class="bar-fill fill-violet" id="sanityBar" style="width:86%"></div></div>
+            <div class="stat-head"><span>SANITY 心态</span><strong class="mono" id="sanityVal">88%</strong></div>
+            <div class="bar"><div class="bar-fill fill-violet" id="sanityBar" style="width:88%"></div></div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- Top-Center: Dynamic 05:30->23:30 Clock, Paper Progress & Slim Live Ticker -->
+    <!-- Top-Center: Dynamic 05:30->23:30 Clock, Gaokao Readiness Bar, Live Goal Pill & Interactive 4-Step Tutorial Card -->
     <section class="hud-tc">
       <div class="glass-card clock-card" id="clockCard">
         <div class="clock-top">
@@ -57,18 +57,34 @@
         </div>
         <div class="paper-bar-wrap">
           <div class="paper-bar-fill" id="paperBarFill" style="width:0%"></div>
-          <span class="paper-bar-text mono" id="paperBarText">📄 ACT I · Gaokao Math Mock #12: 0%</span>
+          <span class="paper-bar-text mono" id="paperBarText">✨ GAOKAO READINESS 高考冲刺: 0%</span>
         </div>
       </div>
+      <div id="goalPill" class="goal-pill">🧭 Follow the golden 3D arrow!</div>
       <div id="toastBar" class="ticker-pill hidden"></div>
+
+      <!-- Interactive Non-Blocking 4-Step Live Guided Tutorial Banner -->
+      <div id="tutorialCard" class="glass-card tutorial-card hidden">
+        <div class="tut-head">
+          <span class="tut-badge" id="tutBadge">TUTORIAL · 新手引导 1/4</span>
+          <button id="tutSkipBtn" class="micro-link" type="button">Skip 跳过教程 ×</button>
+        </div>
+        <div class="tut-title" id="tutTitle">Step 1/4 · Beat the 05:30 Morning Bell</div>
+        <div class="tut-cn" id="tutCn"></div>
+        <div class="tut-en" id="tutEn"></div>
+        <div class="tut-foot">
+          <span class="tut-key mono" id="tutKey">WASD → Teaching Hall</span>
+          <button id="tutNextBtn" class="btn btn-mint btn-sm hidden" type="button">✓ Start Gaokao Run / 开始高三实战!</button>
+        </div>
+      </div>
     </section>
 
-    <!-- Top-Right: Adaptive UCB1 AI Nemesis Brain + Live RL Sparkline + 6 Free LLM APIs -->
+    <!-- Top-Right: Adaptive UCB1 AI Head Teacher Director + Live RL Sparkline + 6 Free LLM APIs -->
     <aside class="hud-tr">
       <div class="glass-card ai-card" id="aiCard">
         <div class="ai-head">
           <div>
-            <div class="eyebrow">ONLINE UCB1 AI NEMESIS</div>
+            <div class="eyebrow">ONLINE UCB1 AI HEAD TEACHER</div>
             <div class="ai-title-row">
               <strong>Live RL Director</strong>
               <span class="nemesis-pill" id="nemesisLvBadge">LV.1</span>
@@ -81,21 +97,21 @@
         <div id="aiBody" class="ai-body">
           <div class="weakness-box">
             <div class="weak-top">
-              <span>DETECTED WEAKNESS</span>
+              <span>DETECTED STUDENT HABIT</span>
               <button id="resetMemBtn" class="micro-link" type="button">Reset Memory</button>
             </div>
             <div class="weak-val" id="weaknessVal">Calibrating Habits…</div>
-            <div class="weak-reason" id="aiReasonVal">Observing your 05:30 sprint, parries &amp; budget habits…</div>
+            <div class="weak-reason" id="aiReasonVal">Watching your 05:30 sprints, parries &amp; fake-study timing…</div>
           </div>
 
           <div class="spark-box">
             <div class="spark-head">
               <span>Q-VALUE CURVE</span>
               <span class="spark-legend">
-                <i style="background:#ff3b5c"></i>99+
-                <i style="background:#ffb800"></i>Boba
-                <i style="background:#fb923c"></i>Stare
-                <i style="background:#a78bfa"></i>Quiz
+                <i style="background:#ff3b5c"></i>五三
+                <i style="background:#ffb800"></i>占课
+                <i style="background:#fb923c"></i>凝视
+                <i style="background:#a78bfa"></i>周测
               </span>
             </div>
             <svg id="aiSparkline" class="spark-svg" viewBox="0 0 300 54" preserveAspectRatio="none"></svg>
@@ -120,7 +136,7 @@
               </select>
               <input id="llmModel" type="text" value="gemini-2.5-flash" placeholder="Model ID" />
               <input id="llmKey" type="password" placeholder="Paste free AI Studio key (browser memory only)" />
-              <button id="llmTwistBtn" class="btn btn-mint btn-sm" type="button">⚡ Generate Live AI Dilemma Card</button>
+              <button id="llmTwistBtn" class="btn btn-mint btn-sm" type="button">⚡ Generate Live High-School Dilemma</button>
               <div id="llmStatus" class="llm-status"></div>
             </div>
           </details>
@@ -132,7 +148,7 @@
     <section class="hud-bl">
       <div class="glass-card radar-card">
         <canvas id="radarCanvas" width="136" height="136"></canvas>
-        <div class="radar-label" id="zoneLabel">Dorm 402 · 宿舍楼</div>
+        <div class="radar-label" id="zoneLabel">Dorm 402 · 高三宿舍</div>
       </div>
     </section>
 
@@ -140,22 +156,23 @@
     <section class="hud-bc">
       <div class="glass-card dock-card">
         <div class="dock-modes">
-          <button class="mode-btn active" data-mode="survival" type="button">Story: HS→College</button>
+          <button class="mode-btn active" data-mode="survival" type="button">5-Day Gaokao</button>
           <button class="mode-btn" data-mode="daily" type="button">Daily Seed</button>
-          <button class="mode-btn" data-mode="chaos" type="button">90s Crunch</button>
+          <button class="mode-btn" data-mode="chaos" type="button">90s Sprint</button>
           <button id="camBtn" class="btn btn-ghost btn-sm" type="button">[V] Cam: 45° 3D</button>
           <button id="muteBtn" class="btn btn-ghost btn-sm" type="button">SFX: On</button>
+          <button id="tutorialBtn" class="btn btn-gold btn-sm" type="button">? 教程 Tutorial</button>
           <button id="replayIntroBtn" class="btn btn-ghost btn-sm" type="button">🎬 Intro</button>
           <button id="restartBtn" class="btn btn-primary btn-sm" type="button">New Run</button>
         </div>
         <div class="dock-actions">
-          <button id="bikeBtn" class="btn btn-gold" type="button">[B] Mount Bike</button>
-          <button id="dashBtn" class="btn btn-gold" type="button">[SHIFT] Dash</button>
-          <button id="shieldBtn" class="btn btn-cyan" type="button">[SPACE] Parry</button>
+          <button id="bikeBtn" class="btn btn-gold" type="button">[B] Campus Bike</button>
+          <button id="dashBtn" class="btn btn-gold" type="button">[SHIFT] Sprint Dash</button>
+          <button id="shieldBtn" class="btn btn-cyan" type="button">[SPACE] Parry / Fake Study</button>
           <button id="jumpBtn" class="btn btn-ghost" type="button">[J] Jump</button>
-          <button id="zoneActionBtn" class="btn btn-mint" type="button">[E] Bunk Nap</button>
-          <button id="altActionBtn" class="btn btn-ghost" type="button">[R] $2.50 Noodles</button>
-          <button id="swatBtn" class="btn btn-ghost" type="button">[F] Mute (0)</button>
+          <button id="zoneActionBtn" class="btn btn-mint" type="button">[E] Power Nap</button>
+          <button id="altActionBtn" class="btn btn-ghost" type="button">[R] Hidden Snack</button>
+          <button id="swatBtn" class="btn btn-ghost" type="button">[F] Shred (0)</button>
         </div>
       </div>
     </section>
@@ -165,56 +182,41 @@
   <div id="startOverlay" class="overlay">
     <div class="modal-card modal-start">
       <div class="poster-top">
-        <span class="pill pill-red">LARPATHON 2026 · 120FPS 3D CAMPUS SANDBOX</span>
-        <span class="cn-ribbon">高三五点半 → 录取通知书 → 大学早八</span>
+        <span class="pill pill-red">LARPATHON 2026 · 120FPS 3D CHINESE SENIOR HIGH</span>
+        <span class="cn-ribbon">看似新海诚日漫 · 实则中国高三五点半</span>
       </div>
-      <h1>From <span>05:30 AM High School</span> to University Finals</h1>
+      <h1>GAOKAO <span>05:30</span> · 高三最后五天</h1>
       <p class="modal-desc">
-        <strong>Act I (高三 Senior High):</strong> Wake at 05:30 AM in your blue-white uniform, dodge the <strong>Head Teacher's Death Stare</strong>, survive the <strong>23:30 Lights-Out Flashlight Check (No Bathroom Allowed!)</strong>, and clear your Gaokao mocks.
-        <br /><strong>Act II (大学 University):</strong> Receive your Admission Letter, swap into streetwear + <strong>Yellow Shared Bike</strong>, beat 8AM QR roll-calls, and survive finals on <strong>¥300 ($42)</strong> against a <strong>UCB1 AI Nemesis</strong>.
+        It opens like a dreamy Japanese anime high school—then the <strong>05:30 AM bell</strong> slams you into the brutal, hilarious, exhausting final 5 days before China’s <strong>Gaokao</strong>.
+        No boring quizzes: sprint bells, freeze to <strong>Fake-Study under the Head Teacher’s red Death Stare</strong>, parry 3D <strong>WuSan Homework Bombs</strong>, dodge <strong>“PE Teacher Fell Sick” Math ambushes</strong>, grab <strong>Mom’s Hot Soup at South Gate</strong>, and survive the <strong>23:30 No-Bathroom Dorm Flashlight Check</strong>!
       </p>
       <div class="how-grid">
         <div class="how-item">
-          <strong>1. Explore 6 3D Landmarks</strong>
-          <span>Move with <code>WASD</code>. Press <code>B</code> for Shared Bike, <code>SHIFT</code> Turbo Dash, <code>J</code> Jump, <code>V</code> Toggle 3D Cam!</span>
+          <strong>1. Guided 4-Step Tutorial</strong>
+          <span>New here? Follow the glowing <strong>3D Golden Arrow</strong> at your feet—learn every skill live in 20 seconds!</span>
         </div>
         <div class="how-item">
-          <strong>2. Survive Stare &amp; 23:30 Check</strong>
-          <span>Time <code>SPACE</code> to Perfect-Parry 3D WeChat 99+ bombs (+8% paper). At 23:30, make real stealth choices under Dorm Aunty’s flashlight!</span>
+          <strong>2. Action, Stealth &amp; Surprises</strong>
+          <span><code>WASD</code> Move · <code>SHIFT</code> Dash · <code>SPACE</code> Parry &amp; Fake-Study · <code>J</code> Jump · <code>V</code> 45° / Chase 3D Cam!</span>
         </div>
         <div class="how-item">
-          <strong>3. Adaptive RL + 6 Free LLMs</strong>
-          <span>Online UCB1 AI learns your habits across runs—plus plug in free Gemini, Groq, Cerebras, Mistral, OpenRouter, or Ollama for live AI dilemmas!</span>
+          <strong>3. Adaptive AI + Sunset Finale</strong>
+          <span>Online <strong>UCB1 AI Head Teacher</strong> + <strong>6 Free LLMs</strong> adapt to break your rhythm. Ring the Final Gaokao Bell for the 3D Sunset Finale!</span>
         </div>
       </div>
       <div class="modal-actions">
-        <button id="playNowBtn" class="btn btn-primary btn-lg" type="button">🎬 Watch 3D Intro &amp; Wake Up at 05:30 AM</button>
-        <button id="skipToPlayBtn" class="btn btn-ghost btn-lg" type="button">⚡ Skip Intro — Play Now</button>
+        <button id="playNowBtn" class="btn btn-primary btn-lg" type="button">🎬 Watch 3D Intro + Guided Tutorial (推荐)</button>
+        <button id="skipToPlayBtn" class="btn btn-mint btn-lg" type="button">🧭 Skip Intro — Start Tutorial</button>
+        <button id="directPlayBtn" class="btn btn-ghost btn-lg" type="button">⚡ Jump Straight In</button>
       </div>
     </div>
   </div>
 
-  <!-- 2. Admission Letter Act I -> Act II Cinematic Transition Overlay -->
-  <div id="chapterOverlay" class="overlay hidden">
-    <div class="modal-card modal-admission">
-      <div class="poster-top">
-        <span class="pill pill-gold">🎓 ACT I CLEARED · ADMISSION LETTER</span>
-        <span class="cn-ribbon" id="chapCn">录取通知书 · 大学篇开启</span>
-      </div>
-      <h2 id="chapTitle">GAOKAO CLEARED! WELCOME TO UNIVERSITY!</h2>
-      <p class="modal-desc" id="chapDesc"></p>
-      <ul class="perk-list" id="chapPerks"></ul>
-      <div class="modal-actions">
-        <button id="enterCollegeBtn" class="btn btn-mint btn-lg" type="button">🚲 Mount Shared Bike — Enter Act II (University)</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- 3. Persona-Style Interactive Decision Card Overlay (Supports 2 & 3 Choices + Live LLM!) -->
+  <!-- 2. Interactive High-School Decision Card Overlay (23:30 Flashlight Check, PE Stolen, Mom's Soup, Live LLM!) -->
   <div id="dilemmaOverlay" class="overlay hidden">
     <div class="modal-card modal-dilemma">
       <div class="poster-top">
-        <span class="pill pill-gold" id="dilemmaBadge">REAL-LIFE DECISION</span>
+        <span class="pill pill-gold" id="dilemmaBadge">REAL-LIFE HIGH SCHOOL CHOICE</span>
         <span class="cn-ribbon" id="dilemmaCn">23:30 查寝手电</span>
       </div>
       <h2 id="dilemmaTitle">Campus Choice</h2>
@@ -223,31 +225,31 @@
     </div>
   </div>
 
-  <!-- 4. Post-Run AI Behavioral Coping Debrief Overlay -->
+  <!-- 3. Post-Run AI Behavioral Coping Debrief Overlay -->
   <div id="endOverlay" class="overlay hidden">
     <div class="modal-card modal-end">
       <div class="poster-top">
-        <span class="pill pill-red" id="endPill">RUN COMPLETE</span>
-        <span class="cn-ribbon" id="endNemesisTag">AI NEMESIS SAVED</span>
+        <span class="pill pill-red" id="endPill">GAOKAO COUNTDOWN COMPLETE</span>
+        <span class="cn-ribbon" id="endNemesisTag">AI HEAD TEACHER SAVED</span>
       </div>
-      <h2 id="endTitle">Campus Result</h2>
+      <h2 id="endTitle">Senior High Result</h2>
       <p class="modal-desc" id="endReason"></p>
       <div class="debrief-box">
         <div class="debrief-head">
-          <span>AI BEHAVIORAL COPING DEBRIEF</span>
+          <span>AI HEAD TEACHER BEHAVIORAL DEBRIEF</span>
           <strong id="archetypeBadge">—</strong>
         </div>
         <ul id="debriefList"></ul>
       </div>
       <div class="modal-actions">
-        <button id="playAgainBtn" class="btn btn-primary btn-lg" type="button">🔥 Ok, One More Try! (AI Remembers)</button>
-        <button id="watchCreditsBtn" class="btn btn-gold btn-lg" type="button">🎬 Watch 3D Sunset Credits</button>
-        <button id="tryChaosBtn" class="btn btn-ghost btn-lg" type="button">Try 90s All-Nighter</button>
+        <button id="playAgainBtn" class="btn btn-primary btn-lg" type="button">🔥 One More Countdown! (AI Remembers)</button>
+        <button id="watchCreditsBtn" class="btn btn-gold btn-lg" type="button">🌅 Watch Gaokao Sunset Finale</button>
+        <button id="tryChaosBtn" class="btn btn-ghost btn-lg" type="button">Try 90s Final Sprint</button>
       </div>
     </div>
   </div>
 
-  <!-- 5. Real-Time In-Engine 3D Opening & Ending Cinema Layer (Shinkai Anime -> 05:30 Gaokao Reality & Sunset Credits!) -->
+  <!-- 4. Real-Time In-Engine 3D Opening & Graduation Sunset Cinema Layer -->
   <div id="cinemaLayer" class="cinema-layer hidden" aria-live="polite">
     <div class="cinema-bar cinema-bar-top">
       <div class="cinema-top-left">
@@ -261,19 +263,19 @@
     <div id="cineSlamBox" class="cinema-slam hidden">
       <div class="slam-clock mono" id="cineSlamClock">05:30 AM</div>
       <div class="slam-title" id="cineSlamTitle">WAKE UP. NOT TOKYO.</div>
-      <div class="slam-sub" id="cineSlamSub">CHINESE SENIOR HIGH · 醒醒！这里是中国高三（距离高考 100 天）</div>
+      <div class="slam-sub" id="cineSlamSub">CHINESE SENIOR HIGH · 醒醒！这里是中国高三（高考最后 5 天）</div>
     </div>
 
-    <!-- Sunset Thank-You & Credits Card (Appears over Golden Sunset Shared-Bike 3D Orbit!) -->
+    <!-- Gaokao Final Bell Sunset Thank-You & Credits Card (Over Swirling Draft-Paper Confetti!) -->
     <div id="cineCreditsBox" class="cinema-credits hidden">
-      <div class="credits-tag">🌅 THANK YOU FOR PLAYING · 感谢游玩</div>
-      <h2 class="credits-title">8AM CAMPUS <span>3D</span> · 从高三到大学</h2>
+      <div class="credits-tag">🔔 FINAL GAOKAO BELL · THANK YOU FOR PLAYING</div>
+      <h2 class="credits-title">GAOKAO <span>05:30</span> · 高三最后五天</h2>
       <p class="credits-quote">
-        “Thought high school would look like a Japanese anime — survived 05:30 AM Chinese campus life instead, and made it shine.”
-        <br /><span>「本以为青春是新海诚日漫，却在五点半与早八的真实日常里，跑出了自己的光。」</span>
+        “It never looked like a carefree Japanese anime — it was 05:30 bells, back-window stares, and 23:30 flashlights. And yet, when the final bell rang, the sunset belonged to you.”
+        <br /><span>「它从来不是轻松的日漫，却在高考终考铃响的那一刻，把最耀眼的黄昏留给了拼尽全力的你。」</span>
       </p>
-      <div class="credits-stats mono" id="cineCreditsStats">SCORE 0 · ¥300 SURVIVED · 0× ROLL-CALL</div>
-      <div class="credits-meta">Built in 6 Hours for LARPATHON 2026 · Real-Time 120fps Three.js · Online UCB1 RL + 6 Free LLMs</div>
+      <div class="credits-stats mono" id="cineCreditsStats">SCORE 0 · CONDUCT 100 · 🔥0× 05:30 BELLS</div>
+      <div class="credits-meta">Built in 6 Hours for LARPATHON 2026 · 120fps Three.js · Online UCB1 AI Head Teacher + 6 Free LLMs</div>
       <div class="credits-actions">
         <button id="cineDebriefBtn" class="btn btn-mint btn-lg" type="button">📊 View AI Coping Debrief</button>
         <button id="cineReplayBtn" class="btn btn-primary btn-lg" type="button">🔥 Play Again (AI Remembers)</button>

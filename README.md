@@ -1,48 +1,46 @@
-# 8AM Campus 3D · 从高三到大学 (120fps Three.js Chinese Student Survival Sandbox)
+# GAOKAO 05:30 · 高三最后五天 (120fps 3D Chinese Senior High Survival Sandbox)
 
 > Built from scratch after kickoff during **Larpathon (Dec 22, 2026)** · Live 3D Browser Game: https://knight9lin.github.io/eight-am-campus-3d/
 
 ## What It Does
-**8AM Campus 3D** is a native **120fps+ Three.js 3D open-campus survival sandbox** that turns the real, grueling, darkly funny journey of a Chinese student—from **Act I: Senior High (`高三`)** straight through to **Act II: University (`大学`)**—into a vivid, Makoto Shinkai-lit 3D world with **6 explorable landmarks**, dynamic **05:30 AM → 23:30 PM** lighting, shared-bike riding, 3D Perfect Parries, real stealth decisions, and an adaptive **Online Contextual UCB1 AI Nemesis**.
+**GAOKAO 05:30** is a native **120fps+ Three.js 3D survival action sandbox** that opens like a dreamy Makoto Shinkai Japanese anime high school—then slams you at **05:30 AM** into the brutal, surprising, darkly hilarious final 5 days of **Chinese Senior High (`高三`)**. No boring multiple-choice quizzes: survive the exhausting schedule, outsmart the **Head Teacher’s crimson Death Stare**, parry **3D WuSan Homework Bombs**, survive **23:30 no-bathroom dorm flashlight checks**, and ring the **Final Gaokao Bell** for a golden sunset graduation finale.
 
-## The Twist (Makoto Shinkai Anime Fake-Out → Two-Act Chinese Student Reality)
-Most campus games freeze in one flat screen. **8AM Campus 3D** opens and closes with **real-time in-engine 3D cinematics (`src/cinematics.js`)** rendered using the exact same Three.js campus world, sky domes, golden ginkgo leaves, and character models—no pre-rendered video files or static slides:
-- **🎬 In-Engine 3D Opening Cinematic**: Opens like a dreamy Makoto Shinkai Japanese anime (*golden ginkgo leaves, azure skies, sweeping fountain crane shot, warm piano arpeggios*)—then **SLAMS** with a record scratch and `05:30 AM` school alarm: **"WAKE UP. NOT TOKYO. CHINESE SENIOR HIGH."** Camera whips past Dorm 402 and Teaching Hall's crimson Death Stare cone before gliding **seamlessly into live 45° gameplay with zero loading screen**!
-- **Act I — Senior High (`高三冲刺`)**: Wake at **05:30 AM** in your **blue-and-white school uniform (`蓝白校服`)**, sprint to **Teaching Hall (`教学楼`)** before Morning Reading locks, grind mock math & science papers at the **24h Study Hall**, evade the **Head Teacher’s crimson 3D Death Stare cone (`班主任死亡凝视`)**, and face the **23:30 Lights-Out Flashlight Check (`十一点半熄灯 · 严禁上厕所`)** where Dorm 402 windows snap dark and **Dorm Aunty’s volumetric 3D flashlight** sweeps the dorm—get caught awake and lose points, or choose between *Fake Sleep*, *Blanket Flashlight Grinding*, or *Sneaking Out to the Bathroom*!
-- **🎓 Admission Letter Transition (`录取通知书`)**: Clear Act I’s mock exams to unlock your red-and-gold **University Admission Letter**—instantly swapping out of your high-school uniform into a **college streetwear hoodie** and mounting your **3D Yellow Shared Bike (`共享单车`)**!
-- **Act II — University Life (`大学期末周 · ¥300 / $42 Budget`)**: Ride across campus at **120fps** (`[B]` Mount Bike, `[SHIFT]` Turbo Dash with FOV kick, `[J]` Jump over 2AM dorm noise waves, `[V]` toggle between **45° Diorama 3D** and **Behind-Bike Chase Cam**), beat **07:45 8AM QR roll-calls**, dodge spinning 3D **$9.50 Milk Tea traps**, eat **$3.50 1st Canteen trays** under glowing red lanterns, jog the **Red Campus Track** for free Sanity, and hustle **+$15 Campus Wall gigs** at **South Gate**!
-- **🌅 In-Engine 3D Ending Credits**: Victory triggers a golden-hour Makoto Shinkai sunset 3D orbit around your graduate cruising the Yellow Shared-Bike ring under glowing streetlamps and falling ginkgo leaves with a **"THANK YOU FOR PLAYING"** credits sequence (defeat triggers a `23:30` blackout crane-up over Dorm 402's sweeping flashlight beam).
+## The Twist (Shinkai Anime Fake-Out → Surprising, Exhausting High-School Action)
+- **🎬 Real-Time In-Engine 3D Opening Cinematic (`src/cinematics.js`)**: Opens on sunlit sakura & golden ginkgo petals, animated Lotus Fountain water jets, and gentle anime piano—then **SLAMS** with a record scratch and 05:30 school alarm: **"WAKE UP. NOT TOKYO. CHINESE SENIOR HIGH."** Camera swoops seamlessly into playable 45° 3D gameplay with zero cut!
+- **🧭 Interactive 4-Step Live Tutorial + 3D Golden Objective Arrow (`src/tutorial.js`)**: Zero reading wall! A glowing 3D golden arrow at your feet guides new players live through: ① **05:30 Morning Sprint** → ② **Grabbing 3D Golden Key-Points** → ③ **`[SPACE]` Perfect-Parry & Fake-Studying** → ④ **5-Day Gaokao Survival Loop** (replayable anytime via `? 教程 Tutorial`).
+- **👀 Surprising, Playable Chinese High-School Mechanics (Not Passive Paper Grinding!)**:
+  - **Head Teacher’s Back-Window Death Stare**: When the crimson 3D gaze cone locks onto the courtyard, **FREEZE or hold `[SPACE]` to "Fake Studying"** inside the beam for **`🎭 FAKE STUDY PASSED! +125`**—get caught running and lose Conduct!
+  - **PE Teacher "Fell Sick" Ambush**: Tempting green "Free PE Period" beacons snap into a Math Pop-Quiz ambush unless you see through the trap!
+  - **Active 3D Golden Key-Points & WuSan Homework Parries**: Sprint (`[SHIFT]`), ride your tubular **Campus Bike (`[B]`)**, Jump (`[J]`) over midnight bell shockwaves, and Perfect-Parry (`[SPACE]`) flying red Homework orbs with `48ms` hit-stop slow-mo!
+  - **12:00 Canteen Auntie Hot-Tray Rush & 17:30 Mom’s Hot Soup at South Gate**: Rush to **1st Canteen** before lunch runs out, and sprint to the **South Gate iron fence** when Mom arrives with homemade hot soup (`+36 Sanity, +28 Energy`).
+  - **🔦 23:30 Sharp Lights-Out (`十一点半熄灯 · 严禁上厕所 · 宿管手电查寝`)**: Dorm 402 windows snap pitch-black while Dorm Aunty’s volumetric yellow 3D flashlight sweeps the courtyard—make real 3-choice stealth decisions and freeze if caught in the beam!
+- **🌅 Real-Time 3D Graduation Sunset Finale**: Ringing the Final Gaokao Bell triggers a warm Makoto Shinkai sunset orbit around your student cruising campus as **swirling white Gaokao draft-paper confetti** and golden ginkgo leaves rain across the sky!
+
+## Handcrafted Stylized 3D Architecture (100% Procedural Three.js — Zero External GLB/CDN!)
+Upgraded beyond flat blocks into a refined miniature anime campus:
+- Procedural architectural **stucco/brick wall**, **ceramic roof-tile**, **sky-reflective glass curtain-wall**, **Gaokao 100-Day LED banner**, and **1536×1536 flagstone & 3-lane track** CanvasTextures.
+- **Dorm 402**: Pitched tiled roof, rooftop **solar water heaters (`太阳能热水器`)**, 2 tiers of balconies with railings, white **outdoor AC compressor units (`空调外机`)**, and hanging laundry.
+- **Teaching Hall**: Grand 4-column stone portico & steps, glowing red **`距高考 100 天`** LED banner, pitched roof, and live-hand **Clock Tower Spire**.
+- **24h Evening Study**, **1st Canteen** (double-tier sweeping Chinese crimson eaves, red silk lanterns & patio parasols), **South Gate Paifang Archway** (+ vending machine), **Red Track Bleachers & Flags**, **Multi-Tier Lotus Fountain** (animated arcing water jets, lotus pads & park benches), **Smooth Rounded Anime Student Avatar** (sculpted hair, bangs, ahoge, expressive anime face texture & flowing scarf), and **Tubular Diamond-Frame Yellow Bike**.
 
 ## AI Mode & Architecture
-1. **Online Contextual UCB1 Multi-Armed Bandit AI Director (`src/aiDirector.js`)**: Continuously watches your zone dwell time, parry rate, energy, wallet cushion, and dilemma choices across **6 physical 3D tactics** (`WeChat 99+ Bomb`, `Fence Milk Tea Trap`, `2AM Dorm Noise Wave`, `Head Teacher Death Stare / Patrol NPC`, `Surprise Pop Quiz / Team Flake`, `Campus Micro-Bill`). Updates Q-values live via EWMA (`α = 0.36`) and exposes every weight on a live **4-color RL Q-Value Oscilloscope Sparkline** in the HUD.
-2. **Cross-Run Persistent AI Nemesis Memory (`localStorage`)**: Carries damped tactic Q-priors (`40%`) and habit telemetry into Run #2–#9 (`LV.1` → `LV.9`). Mastered parrying in Run #1? Run #2 calls you out and shifts pressure toward Milk Tea traps & Death Stare patrols.
-3. **6-Provider Free Live LLM Co-Director (`src/llmDirector.js`)**: Plug in any free-tier key directly from browser memory (zero backend, zero key storage) for **Gemini (Google AI Studio)**, **Groq**, **Cerebras**, **Mistral**, **OpenRouter**, or zero-key **Local Ollama** to dynamically generate brand-new playable Chinese student Dilemma Cards based on your live 3D game state!
+1. **Online Contextual UCB1 AI Head Teacher (`src/aiDirector.js`)**: Adapts across **6 high-school pressures** (`WuSan Homework Barrage`, `PE Stolen by Math`, `23:30 Bell Shockwave`, `Head Teacher Death Stare`, `Pop-Quiz Siren`, `Mock Ranking Anxiety`) using live EWMA Q-updates (`α = 0.36`) visualized on a live 4-color Q-Value Oscilloscope.
+2. **Cross-Run Persistent Memory (`localStorage`)**: Carries damped Q-priors (`42%`) into Run #2–#9 (`LV.1` → `LV.9`) and delivers a personalized AI Behavioral Coping Debrief.
+3. **6-Provider Free Live LLM Co-Director (`src/llmDirector.js`)**: Optional client-side integration for **Gemini (Google AI Studio)**, **Groq**, **Cerebras**, **Mistral**, **OpenRouter**, and zero-key **Local Ollama** to dynamically generate bespoke high-school Dilemma Cards live mid-run.
 
-## Scoring System
-- **Morning Roll-Call Sign-In (05:30 / 07:45)**: `150 + (Streak × 35)` pts + `+15%` paper head-start + `+0.35×` Flow.
-- **3D Perfect Parry (`[SPACE]` within `0.65s`)**: `+135` pts + `+8%` paper progress + `48ms` hit-stop shockwave (`+80` standard parry, `+45` `[F]` mute).
-- **Jump Over 2AM Noise / Dodging Patrol**: `+45`–`+55` style pts.
-- **23:30 Dorm Check & Daily Decisions**: `+110`–`+150` stealth/discipline bonus (or `-150` pts if caught awake inside Dorm Aunty’s 3D flashlight beam!).
-- **Budget Discipline & Track**: `+80` per $3.50 1st Canteen tray, `+65` per resisted Boba trap, `+60` per Red Track jog, `+125` per Campus Wall gig.
-- **Paper Submission**: `400 + Flow × 105 + Wallet × 4` pts; **Campaign Victory Bonus**: `Wallet × 16 + Sanity × 5 + Energy × 4 + Streak × 90` pts.
-
-## How Simulation & Scenarios Are Verified
-All 3D world bounds, solid building/fountain collisions, 120fps `dt = 1/120` physics, Shared Bike & Jump gravity, Act I → Act II Admission Letter progression, 05:30 Roll-Call, 23:30 Lights-Out 3-option check, Perfect Parry Q-value adaptation, Cross-Run Nemesis memory, and Daily Seed determinism are verified via Node’s built-in test runner:
+## Scoring & Verification
+- **05:30 Morning Roll-Call**: `160 + Streak × 40` pts + `+12%` Gaokao Readiness.
+- **Golden Key-Point Dash**: `115 × Flow` pts + `+11%` Readiness; **3D Perfect Parry**: `+140` pts + `+8%` Readiness; **Death Stare Fake-Study Stealth**: `+125` pts + `+6%`; **Mom’s Hot Soup**: `+180` pts; **23:30 Stealth**: `+130`–`+150` pts (`-150` if caught awake in beam!).
+- Verified via `18/18` automated Node unit & scenario tests (covering collisions, 120fps physics, Golden Key-Points, Death Stare freeze-stealth, Perfect Parry, 23:30 lights-out, 4-step guided tutorial, opening/ending 3D cinematics, UCB1 adaptation, and Daily Seed determinism):
 ```bash
-npm test      # Runs 17/17 automated unit, scenario & 3D cinematic timeline tests
+npm test      # Runs 18/18 automated unit, tutorial & cinematic tests
 npx serve .   # Play locally at native 120fps+ monitor refresh rate
 ```
 
-## Free Models & Tech Stack
-- **3D Engine**: Vendored local **Three.js (`r170`)** — zero CDN dependency, native uncapped `requestAnimationFrame` (**60 / 120 / 144 / 165 FPS**), 100% procedural stylized 3D architecture & CanvasTextures, procedural Web Audio SFX.
-- **Zero-Cost Built-In AI**: Client-side **Contextual UCB1 Reinforcement Learning + Cross-Run Persistent Memory** (works offline with zero API keys).
-- **Optional Live LLM Co-Director**: Pre-configured for free tiers of **Gemini 2.5 Flash**, **Groq (`llama-3.3-70b-versatile`)**, **Cerebras (`llama3.1-8b`)**, **Mistral Small**, **OpenRouter Free**, and **Local Ollama**.
-- **Coding Agent**: Built from scratch after kickoff using **Antigravity**.
-
-## Known Limits
-- **Local Storage Persistence**: High scores and Cross-Run AI Nemesis memory persist per browser via `localStorage` rather than a hosted backend database to keep the experience zero-cost and instant-load.
-- **Browser CORS for Optional Live LLMs**: Gemini, Groq, OpenRouter, and CORS-enabled local Ollama work directly from browser memory; some free API tiers enforce per-minute rate limits, while the built-in UCB1 AI Nemesis runs 100% locally without limits.
-- **Keyboard-First 3D Controls**: Designed for `WASD`/`Arrows` + `B`/`SHIFT`/`SPACE`/`J`/`E`/`V`, with clickable HUD buttons for every action.
+## Free Models & Known Limits
+- **Built-In Zero-Cost AI**: Contextual UCB1 RL + Persistent Memory works 100% offline with zero API keys.
+- **Optional Free LLM Tiers**: Pre-configured for Gemini 2.5 Flash, Groq Llama 3.3 70B, Cerebras Llama 3.1 8B, Mistral Small, OpenRouter Free, and Local Ollama. Built after kickoff with **Antigravity**.
+- **Known Limits**: Scores & AI memory save locally per browser (`localStorage`); optional free LLM endpoints depend on provider CORS/rate limits; designed keyboard-first (`WASD` + `SHIFT`/`SPACE`/`J`/`E`/`V`) with clickable HUD buttons for every action.
 
 ## License
 MIT License — see [LICENSE](./LICENSE).

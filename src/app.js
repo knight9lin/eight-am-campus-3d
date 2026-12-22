@@ -5,8 +5,9 @@ import { soundEngine } from './audio.js';
 import { FREE_LLM_PROVIDERS, generateLiveLlmDilemma } from './llmDirector.js';
 import { loadNemesisMemory, saveNemesisMemory, clearNemesisMemory } from './aiDirector.js';
 import { CinematicDirector } from './cinematics.js';
+import { InteractiveTutorial, getRecommendedObjective } from './tutorial.js';
 
-const STORAGE_KEY = 'eight_am_campus_3d_best_v1';
+const STORAGE_KEY = 'gaokao_0530_best_v2';
 
 const els = {
   sceneCanvas: document.getElementById('sceneCanvas'),
@@ -29,7 +30,16 @@ const els = {
   scoreChip: document.getElementById('scoreChip'),
   paperBarFill: document.getElementById('paperBarFill'),
   paperBarText: document.getElementById('paperBarText'),
+  goalPill: document.getElementById('goalPill'),
   toastBar: document.getElementById('toastBar'),
+  tutorialCard: document.getElementById('tutorialCard'),
+  tutBadge: document.getElementById('tutBadge'),
+  tutSkipBtn: document.getElementById('tutSkipBtn'),
+  tutTitle: document.getElementById('tutTitle'),
+  tutCn: document.getElementById('tutCn'),
+  tutEn: document.getElementById('tutEn'),
+  tutKey: document.getElementById('tutKey'),
+  tutNextBtn: document.getElementById('tutNextBtn'),
   toggleAiBtn: document.getElementById('toggleAiBtn'),
   aiBody: document.getElementById('aiBody'),
   nemesisLvBadge: document.getElementById('nemesisLvBadge'),
@@ -50,6 +60,7 @@ const els = {
   modeBtns: document.querySelectorAll('[data-mode]'),
   camBtn: document.getElementById('camBtn'),
   muteBtn: document.getElementById('muteBtn'),
+  tutorialBtn: document.getElementById('tutorialBtn'),
   replayIntroBtn: document.getElementById('replayIntroBtn'),
   restartBtn: document.getElementById('restartBtn'),
   bikeBtn: document.getElementById('bikeBtn'),
@@ -62,12 +73,7 @@ const els = {
   startOverlay: document.getElementById('startOverlay'),
   playNowBtn: document.getElementById('playNowBtn'),
   skipToPlayBtn: document.getElementById('skipToPlayBtn'),
-  chapterOverlay: document.getElementById('chapterOverlay'),
-  chapCn: document.getElementById('chapCn'),
-  chapTitle: document.getElementById('chapTitle'),
-  chapDesc: document.getElementById('chapDesc'),
-  chapPerks: document.getElementById('chapPerks'),
-  enterCollegeBtn: document.getElementById('enterCollegeBtn'),
+  directPlayBtn: document.getElementById('directPlayBtn'),
   dilemmaOverlay: document.getElementById('dilemmaOverlay'),
   dilemmaBadge: document.getElementById('dilemmaBadge'),
   dilemmaCn: document.getElementById('dilemmaCn'),
@@ -105,6 +111,7 @@ const els = {
 const radarCtx = els.radarCanvas.getContext('2d');
 const scene3d = new CampusScene3D(els.sceneCanvas);
 const cinematic = new CinematicDirector();
+const tutorial = new InteractiveTutorial();
 
 let currentMode = 'survival';
 let game = new EightAmCampusGame(currentMode, null, loadNemesisMemory());
@@ -112,11 +119,9 @@ let started = false;
 let endShown = false;
 let endOutcomeHandled = false;
 let lastDilemmaId = null;
-let chapShown = false;
 let lastFrameTs = performance.now();
 let hudSyncTimer = 0;
 
-// Native high-refresh FPS meter (displays real 120 / 144 / 165 FPS!)
 let fpsFrames = 0;
 let fpsAccum = 0;
 let displayedFps = 120;
@@ -147,7 +152,7 @@ function syncCinemaOverlay(frame) {
   }
   document.body.classList.add('in-cinema');
   els.cinemaLayer.className = `cinema-layer mode-${frame.ui.mode}`;
-  els.cineStamp.textContent = frame.ui.stamp || '8AM 3D';
+  els.cineStamp.textContent = frame.ui.stamp || '高三3D';
   els.cineEyebrow.textContent = frame.ui.eyebrow || '';
   els.cineProgressFill.style.width = `${Math.round(frame.progress * 100)}%`;
 
@@ -163,7 +168,7 @@ function syncCinemaOverlay(frame) {
   els.cineCreditsBox.classList.toggle('hidden', !showCredits);
   if (showCredits && frame.ui.creditsStats) {
     const st = frame.ui.creditsStats;
-    els.cineCreditsStats.textContent = `SCORE ${st.score} · $${st.wallet.toFixed(2)} (≈ ¥${Math.round(st.wallet * 7.1)}) LEFT · 🔥${st.streak}× ROLL-CALL`;
+    els.cineCreditsStats.textContent = `SCORE ${st.score} · CONDUCT ${st.conduct}/100 · ✨${st.sparks} KEY-POINTS · 🔥${st.streak}× 05:30 BELLS`;
   }
 
   const hasSub = Boolean(frame.ui.enLine || frame.ui.cnLine);
@@ -183,13 +188,13 @@ function showDebriefModal() {
     saveNemesisMemory(nextMem);
     const debrief = game.ai.generateCopingDebrief(game);
 
-    els.endPill.textContent = game.status === 'won' ? '🏆 CAMPAIGN SURVIVED!' : 'RUN ENDED · TRY AGAIN';
-    els.endNemesisTag.textContent = `AI NEMESIS → LV.${Math.min(9, nextMem.runsPlayed + 1)}`;
+    els.endPill.textContent = game.status === 'won' ? '🔔 GAOKAO SURVIVED!' : 'RUN ENDED · 05:30 AGAIN TOMORROW';
+    els.endNemesisTag.textContent = `AI HEAD TEACHER → LV.${Math.min(9, nextMem.runsPlayed + 1)}`;
     els.endTitle.textContent = game.status === 'won'
-      ? `Score ${game.score} (Best: ${savedBest})`
-      : `Reached ${game.chapter === 1 ? 'Act I High School' : 'Act II University'} · Score ${game.score}`;
+      ? `Gaokao Cleared! Score ${game.score} (Best: ${savedBest})`
+      : `Day ${game.day}/${game.mode.totalDays} · Score ${game.score}`;
     els.endReason.textContent = game.status === 'won'
-      ? `Cleared Senior High (高三) AND University Finals with $${game.wallet.toFixed(2)} (≈ ¥${Math.round(game.wallet * 7.1)}) left & ${game.eightAmStreak}× Roll-Call streak!`
+      ? `You endured 05:30 AM bells, Head Teacher Death Stares, and 23:30 dorm blackouts with ${Math.round(game.conduct)}/100 Conduct & ${game.eightAmStreak}× Morning Streak!`
       : game.lossReason;
     els.archetypeBadge.textContent = debrief.archetype;
     els.debriefList.innerHTML = debrief.insights.map(line => `<li>${esc(line)}</li>`).join('');
@@ -202,7 +207,6 @@ function playCinematic(type, onDone = null) {
   els.startOverlay.classList.add('hidden');
   els.endOverlay.classList.add('hidden');
   els.dilemmaOverlay.classList.add('hidden');
-  els.chapterOverlay.classList.add('hidden');
   cinematic.start(type, game, (finishedType, wasSkipped) => {
     syncCinemaOverlay(null);
     if (typeof onDone === 'function') onDone(finishedType, wasSkipped);
@@ -210,26 +214,31 @@ function playCinematic(type, onDone = null) {
   syncCinemaOverlay(cinematic.getFrame(game));
 }
 
-function startRun(modeId = currentMode, autoStart = true, seed = null, withIntro = false) {
+function startRun(modeId = currentMode, autoStart = true, seed = null, withIntro = false, withTutorial = false) {
   currentMode = modeId;
   cinematic.active = false;
   cinematic.type = null;
   syncCinemaOverlay(null);
   game = new EightAmCampusGame(modeId, seed, loadNemesisMemory());
+  tutorial.active = false;
   started = withIntro ? false : autoStart;
   endShown = false;
   endOutcomeHandled = false;
-  chapShown = false;
   lastDilemmaId = null;
   els.modeBtns.forEach(b => b.classList.toggle('active', b.dataset.mode === modeId));
   els.startOverlay.classList.toggle('hidden', autoStart || withIntro);
-  els.chapterOverlay.classList.add('hidden');
   els.dilemmaOverlay.classList.add('hidden');
   els.endOverlay.classList.add('hidden');
+
+  if (withTutorial && !withIntro) {
+    tutorial.start(game);
+  }
   syncHud();
+
   if (withIntro) {
     playCinematic('intro', () => {
       started = true;
+      if (withTutorial) tutorial.start(game);
       soundEngine.play('bell');
       syncHud();
     });
@@ -281,43 +290,40 @@ function drawMiniRadar() {
   radarCtx.fillStyle = '#0c1926';
   radarCtx.fillRect(0, 0, w, h);
 
-  // Yellow Shared-Bike ring
   radarCtx.beginPath();
   radarCtx.arc(w / 2, h / 2, 16, 0, Math.PI * 2);
   radarCtx.strokeStyle = 'rgba(255, 184, 0, 0.45)';
   radarCtx.lineWidth = 3;
   radarCtx.stroke();
 
-  // 6 Campus Landmarks
   for (const lm of LANDMARKS) {
     const rx = mapX(lm.pad.x);
     const rz = mapZ(lm.pad.z);
     radarCtx.fillStyle = lm.accent;
     radarCtx.fillRect(rx - 7, rz - 4.5, 14, 9);
-    if (lm.id === 'exam' && (game.eightAmActive || game.assignmentProgress >= 100)) {
+    if ((lm.id === 'exam' && (game.eightAmActive || game.readiness >= 100)) || (lm.id === 'cafe' && game.momSoupActive)) {
       radarCtx.beginPath();
       radarCtx.arc(rx, rz, 8 + Math.sin(game.elapsedSec * 9) * 2.5, 0, Math.PI * 2);
-      radarCtx.strokeStyle = game.assignmentProgress >= 100 ? '#10f5b2' : '#ff3b5c';
+      radarCtx.strokeStyle = lm.id === 'cafe' ? '#ff4d8d' : (game.readiness >= 100 ? '#10f5b2' : '#ff3b5c');
       radarCtx.lineWidth = 2;
       radarCtx.stroke();
     }
   }
 
-  // Incoming red pings & yellow baits
+  // Golden Key-Point Orbs on radar!
+  radarCtx.fillStyle = '#fde047';
+  for (const sp of (game.sparks || [])) {
+    radarCtx.beginPath();
+    radarCtx.arc(mapX(sp.x), mapZ(sp.z), 3.4, 0, Math.PI * 2);
+    radarCtx.fill();
+  }
   radarCtx.fillStyle = '#ff3b5c';
   for (const p of game.pings) {
     radarCtx.beginPath();
     radarCtx.arc(mapX(p.x), mapZ(p.z), 2.5, 0, Math.PI * 2);
     radarCtx.fill();
   }
-  radarCtx.fillStyle = '#ffb800';
-  for (const b of game.baits) {
-    radarCtx.beginPath();
-    radarCtx.arc(mapX(b.x), mapZ(b.z), 3, 0, Math.PI * 2);
-    radarCtx.fill();
-  }
 
-  // Player directional arrow
   const px = mapX(game.player.x);
   const pz = mapZ(game.player.z);
   radarCtx.save();
@@ -350,28 +356,13 @@ function renderProjectedFloaters() {
 }
 
 function syncOverlays() {
-  // Admission Letter Act I -> Act II Transition
-  if (game.chapterTransition && !chapShown) {
-    chapShown = true;
-    const ct = game.chapterTransition;
-    els.chapCn.textContent = ct.cnBadge;
-    els.chapTitle.textContent = ct.title;
-    els.chapDesc.textContent = ct.desc;
-    els.chapPerks.innerHTML = ct.perks.map(p => `<li>${esc(p)}</li>`).join('');
-    els.chapterOverlay.classList.remove('hidden');
-  } else if (!game.chapterTransition && chapShown) {
-    chapShown = false;
-    els.chapterOverlay.classList.add('hidden');
-  }
-
-  // Interactive Dilemma / 23:30 Flashlight Check Card (supports 2 or 3 choices!)
   const d = game.activeDilemma;
   if (!d) {
     els.dilemmaOverlay.classList.add('hidden');
     lastDilemmaId = null;
   } else if (lastDilemmaId !== d.id) {
     lastDilemmaId = d.id;
-    els.dilemmaBadge.textContent = d.id.startsWith('llm_') ? '🧠 LIVE LLM DIRECTOR CHOICE' : `DAY ${game.day} · REAL-LIFE DECISION`;
+    els.dilemmaBadge.textContent = d.id.startsWith('llm_') ? '🧠 LIVE LLM HIGH-SCHOOL CHOICE' : `DAY ${game.day}/${game.mode.totalDays} · 高三抉择`;
     els.dilemmaCn.textContent = d.cnBadge;
     els.dilemmaTitle.textContent = d.title;
     els.dilemmaPrompt.textContent = d.prompt;
@@ -394,9 +385,9 @@ function syncOverlays() {
     els.dilemmaOverlay.classList.remove('hidden');
   }
 
-  // End-of-Run 3D Ending Cinematic -> AI Behavioral Coping Debrief + Cross-Run Nemesis Memory Save
   if (game.status !== 'playing' && !endOutcomeHandled) {
     endOutcomeHandled = true;
+    tutorial.active = false;
     const outroType = game.status === 'won' ? 'outro_win' : 'outro_lose';
     playCinematic(outroType, () => {
       showDebriefModal();
@@ -405,45 +396,64 @@ function syncOverlays() {
 }
 
 function getTimeBadge(tod) {
-  if (tod === 'morning_rush') return game.chapter === 1 ? '05:30 BELL' : '8AM RUSH';
-  if (tod === 'day') return 'DAYTIME';
-  if (tod === 'sunset') return 'SUNSET';
-  if (tod === 'night') return 'NIGHT';
+  if (tod === 'morning_rush') return '05:30 BELL';
+  if (tod === 'day') return game.lunchRushActive ? '12:00 LUNCH!' : 'CLASS DAY';
+  if (tod === 'sunset') return game.momSoupActive ? 'MOM SOUP!' : 'SUNSET';
+  if (tod === 'night') return 'EVENING STUDY';
   return '23:30 LIGHTS OUT!';
 }
 
 function syncHud() {
-  els.actBadge.textContent = game.chapter === 1 ? 'ACT I · 高三 SENIOR HIGH' : 'ACT II · 大学 UNIVERSITY';
-  els.actBadge.classList.toggle('act2', game.chapter === 2);
+  const daysLeft = Math.max(1, game.mode.totalDays - game.day + 1);
+  els.actBadge.textContent = `距高考 ${daysLeft} 天 · GAOKAO`;
   els.fpsBadge.textContent = displayedFps >= 52 ? `${displayedFps} FPS` : '3D WEBGL · UNLOCKED';
   els.camBtn.textContent = scene3d.cameraMode === 'diorama' ? '[V] Cam: 45° 3D' : '[V] Cam: Chase 3D';
 
-  els.walletVal.textContent = `$${game.wallet.toFixed(2)}`;
-  els.walletBar.style.width = `${Math.max(0, Math.min(100, (game.wallet / 50) * 100))}%`;
-  els.walletRow.classList.toggle('danger', game.wallet < 12);
+  els.walletVal.textContent = `${Math.round(game.conduct)}/100`;
+  els.walletBar.style.width = `${Math.max(0, Math.min(100, game.conduct))}%`;
+  els.walletRow.classList.toggle('danger', game.conduct < 30);
 
   els.energyVal.textContent = `${Math.round(game.energy)}%`;
   els.energyBar.style.width = `${Math.max(0, Math.min(100, game.energy))}%`;
-  els.energyRow.classList.toggle('danger', game.energy < 22);
+  els.energyRow.classList.toggle('danger', game.energy < 24);
 
   els.sanityVal.textContent = `${Math.round(game.sanity)}%`;
   els.sanityBar.style.width = `${Math.max(0, Math.min(100, game.sanity))}%`;
-  els.sanityRow.classList.toggle('danger', game.sanity < 24);
+  els.sanityRow.classList.toggle('danger', game.sanity < 26);
 
   els.dayLabel.textContent = `DAY ${Math.min(game.day, game.mode.totalDays)}/${game.mode.totalDays} · ${getTimeBadge(game.timeOfDay)}`;
   els.clockVal.textContent = game.clockString;
   els.clockCard.classList.toggle('rush', game.eightAmActive || game.dormBlackout || game.deathStareActive);
   els.scoreChip.textContent = `SCORE ${game.score} · 🔥${game.eightAmStreak}× · ${game.flowMultiplier.toFixed(1)}×`;
 
-  const pct = Math.min(100, Math.round(game.assignmentProgress));
+  const pct = Math.min(100, Math.round(game.readiness));
   els.paperBarFill.style.width = `${pct}%`;
   els.paperBarFill.classList.toggle('ready', pct >= 100);
   els.paperBarText.textContent = pct >= 100
-    ? `✓ ${game.currentAssignmentTitle} READY — DELIVER TO TEACHING HALL!`
-    : `📄 ${game.currentAssignmentTitle}: ${pct}% (${game.assignmentsDone}/${game.mode.targetAssignments})`;
+    ? '🔔 100% READY — ENTER TEACHING HALL [E] FOR FINAL GAOKAO BELL!'
+    : `✨ GAOKAO READINESS 高考冲刺: ${pct}% (Grab Golden Orbs & Parry!)`;
+
+  // Always-On Smart Objective Pill
+  const obj = getRecommendedObjective(game, tutorial);
+  els.goalPill.textContent = obj.text;
+  els.goalPill.style.borderColor = obj.color;
+
+  // Interactive 4-Step Live Guided Tutorial Card
+  const tutStep = tutorial.active ? tutorial.getCurrentStep() : null;
+  if (tutStep && started && !cinematic.active && !game.activeDilemma) {
+    els.tutorialCard.classList.remove('hidden');
+    els.tutBadge.textContent = `TUTORIAL · 新手引导 ${tutStep.stepNum}/${tutStep.totalSteps}`;
+    els.tutTitle.textContent = `${tutStep.enTitle} · ${tutStep.cnTitle}`;
+    els.tutCn.textContent = tutStep.cnBody;
+    els.tutEn.textContent = tutStep.enBody;
+    els.tutKey.textContent = tutStep.hintKey;
+    els.tutNextBtn.classList.toggle('hidden', tutStep.stepNum < 4);
+  } else {
+    els.tutorialCard.classList.add('hidden');
+  }
 
   // Single Slim Live Ticker
-  if (game.toasts.length > 0) {
+  if (game.toasts.length > 0 && !tutStep) {
     const t0 = game.toasts[0];
     els.toastBar.textContent = t0.text;
     els.toastBar.className = `ticker-pill t-${t0.tone}`;
@@ -453,17 +463,17 @@ function syncHud() {
 
   // Controls
   const zone = game.currentZoneId ? getLandmarkById(game.currentZoneId) : null;
-  els.zoneLabel.textContent = zone ? `${zone.name} · ${zone.cnTag}` : (game.inBikeLane ? 'Shared-Bike Loop (+38%)' : 'Campus Quad');
-  els.bikeBtn.textContent = game.player.onBike ? '[B] Riding Bike' : '[B] Mount Bike';
+  els.zoneLabel.textContent = zone ? `${zone.name} · ${zone.cnTag}` : (game.inBikeLane ? 'Sprint Loop (+32%)' : 'High School Quad');
+  els.bikeBtn.textContent = game.player.onBike ? '[B] Riding Bike' : '[B] Campus Bike';
 
   if (game.player.shieldTime > 0) {
-    els.shieldBtn.textContent = `PARRY (${game.player.shieldTime.toFixed(1)}s)`;
+    els.shieldBtn.textContent = `PARRY / FAKE STUDY (${game.player.shieldTime.toFixed(1)}s)`;
     els.shieldBtn.disabled = true;
   } else if (game.player.shieldCooldown > 0) {
     els.shieldBtn.textContent = `Parry (${game.player.shieldCooldown.toFixed(1)}s)`;
     els.shieldBtn.disabled = true;
   } else {
-    els.shieldBtn.textContent = '[SPACE] Parry';
+    els.shieldBtn.textContent = '[SPACE] Parry / Fake Study';
     els.shieldBtn.disabled = false;
   }
 
@@ -471,37 +481,37 @@ function syncHud() {
     els.dashBtn.textContent = `Dash (${game.player.dashCooldown.toFixed(1)}s)`;
     els.dashBtn.disabled = true;
   } else {
-    els.dashBtn.textContent = '[SHIFT] Dash';
+    els.dashBtn.textContent = '[SHIFT] Sprint Dash';
     els.dashBtn.disabled = false;
   }
 
   if (zone?.id === 'dorm') {
-    els.zoneActionBtn.textContent = '[E] Bunk Nap (+38E)';
-    els.altActionBtn.textContent = '[R] $2.50 Noodles';
+    els.zoneActionBtn.textContent = '[E] Power Nap (+38E)';
+    els.altActionBtn.textContent = '[R] Hidden Snack';
     els.altActionBtn.disabled = false;
   } else if (zone?.id === 'canteen') {
-    els.zoneActionBtn.textContent = '[E] $3.50 Meal Tray';
-    els.altActionBtn.textContent = '[R] $1.50 Baozi';
+    els.zoneActionBtn.textContent = '[E] Hot Meal (+44E)';
+    els.altActionBtn.textContent = '[R] Baozi Boost';
     els.altActionBtn.disabled = false;
   } else if (zone?.id === 'cafe') {
-    els.zoneActionBtn.textContent = '[E] Wall Gig (+$15)';
+    els.zoneActionBtn.textContent = game.momSoupActive ? '[E] Mom’s Hot Soup!' : '[E] Gate Drink';
     els.altActionBtn.disabled = true;
   } else if (zone?.id === 'track') {
-    els.zoneActionBtn.textContent = '[E] Jog Lap (+18S)';
+    els.zoneActionBtn.textContent = '[E] Jog Lap (+22S)';
     els.altActionBtn.disabled = true;
   } else if (zone?.id === 'exam') {
-    els.zoneActionBtn.textContent = game.eightAmActive ? '[E] QR Roll-Call!' : '[E] Submit Paper';
+    els.zoneActionBtn.textContent = game.eightAmActive ? '[E] 05:30 Sign-In!' : '[E] Enter Gaokao!';
     els.altActionBtn.disabled = true;
   } else if (zone?.id === 'library') {
-    els.zoneActionBtn.textContent = '[E] Cold-Water Focus';
+    els.zoneActionBtn.textContent = '[E] Cold Water (+10%)';
     els.altActionBtn.disabled = true;
   } else {
     els.zoneActionBtn.textContent = '[E] Enter Plaza';
     els.altActionBtn.disabled = true;
   }
-  els.swatBtn.textContent = `[F] Mute (${game.pings.length})`;
+  els.swatBtn.textContent = `[F] Shred (${game.pings.length})`;
 
-  // AI Nemesis Brain
+  // AI Head Teacher Brain
   const dec = game.ai.lastDecision;
   els.nemesisLvBadge.textContent = `LV.${game.ai.nemesisLevel}`;
   els.aiPullsBadge.textContent = `${game.ai.totalPulls} pulls`;
@@ -515,7 +525,7 @@ function syncHud() {
     .slice(0, 3);
 
   els.armsList.innerHTML = armRows.map(a => {
-    const pct = Math.round(Math.min(100, (a.qValue * 0.55 + a.lastContextScore * 0.45) * 100));
+    const pctBar = Math.round(Math.min(100, (a.qValue * 0.55 + a.lastContextScore * 0.45) * 100));
     const hot = dec.armId === a.id ? ' arm-hot' : '';
     return `
       <div class="arm-row${hot}">
@@ -523,7 +533,7 @@ function syncHud() {
           <span>${esc(a.short)} <small style="color:#64748b;">(×${a.pulls})</small></span>
           <span class="arm-q">Q=${a.qValue.toFixed(2)} · Ctx=${a.lastContextScore.toFixed(2)}</span>
         </div>
-        <div class="arm-bar"><div class="arm-fill" style="width:${pct}%;background:${a.color}"></div></div>
+        <div class="arm-bar"><div class="arm-fill" style="width:${pctBar}%;background:${a.color}"></div></div>
       </div>
     `;
   }).join('');
@@ -550,11 +560,14 @@ function loop(ts) {
     for (const ev of cinematic.consumeAudioEvents()) soundEngine.play(ev);
     syncCinemaOverlay(cineFrame);
   } else if (started && game.status === 'playing') {
+    tutorial.update(dt, game);
     game.step(dt);
     for (const ev of game.consumeAudioEvents()) soundEngine.play(ev);
   }
 
-  scene3d.render(game, dt, cineFrame);
+  const objective = started && !cinematic.active ? getRecommendedObjective(game, tutorial) : null;
+  scene3d.render(game, dt, cineFrame, objective);
+
   if (cineFrame && cineFrame.active) {
     if (els.floaterLayer.childElementCount > 0) els.floaterLayer.innerHTML = '';
     if (cineFrame.effects.flashAlpha > 0.01 && cineFrame.effects.flashColor) {
@@ -574,7 +587,7 @@ function loop(ts) {
   }
 
   hudSyncTimer += dt;
-  if (!cinematic.active && (hudSyncTimer >= 0.1 || game.status !== 'playing' || game.activeDilemma || game.chapterTransition)) {
+  if (!cinematic.active && (hudSyncTimer >= 0.1 || game.status !== 'playing' || game.activeDilemma)) {
     hudSyncTimer = 0;
     syncHud();
   }
@@ -587,18 +600,14 @@ window.addEventListener('keydown', (e) => {
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
 
   if (cinematic.active) {
-    if (e.code === 'Escape' || e.code === 'Enter' || e.code === 'Space') {
-      cinematic.skip();
-    }
+    if (e.code === 'Escape' || e.code === 'Enter' || e.code === 'Space') cinematic.skip();
     return;
   }
 
-  if (game.chapterTransition) {
-    if (e.code === 'Enter' || e.code === 'Space') {
-      soundEngine.unlock();
-      game.dismissChapterTransition();
-      syncHud();
-    }
+  if (tutorial.active && tutorial.stepIndex === 3 && (e.code === 'Enter' || e.code === 'Space')) {
+    soundEngine.unlock();
+    tutorial.confirmFinalStep(game);
+    syncHud();
     return;
   }
 
@@ -632,18 +641,21 @@ window.addEventListener('keydown', (e) => {
 window.addEventListener('keyup', (e) => game.activeKeys.delete(e.code));
 
 // UI Buttons
-els.playNowBtn.addEventListener('click', () => startRun(currentMode, true, null, true));
-els.skipToPlayBtn.addEventListener('click', () => { soundEngine.unlock(); started = true; els.startOverlay.classList.add('hidden'); syncHud(); });
-els.replayIntroBtn.addEventListener('click', () => startRun(currentMode, true, null, true));
-els.enterCollegeBtn.addEventListener('click', () => { soundEngine.unlock(); game.dismissChapterTransition(); syncHud(); });
-els.restartBtn.addEventListener('click', () => startRun(currentMode, true));
-els.playAgainBtn.addEventListener('click', () => startRun(currentMode, true));
+els.playNowBtn.addEventListener('click', () => startRun(currentMode, true, null, true, true));
+els.skipToPlayBtn.addEventListener('click', () => startRun(currentMode, true, null, false, true));
+els.directPlayBtn.addEventListener('click', () => startRun(currentMode, true, null, false, false));
+els.tutorialBtn.addEventListener('click', () => startRun(currentMode, true, null, false, true));
+els.tutSkipBtn.addEventListener('click', () => { tutorial.skip(game); syncHud(); });
+els.tutNextBtn.addEventListener('click', () => { soundEngine.unlock(); tutorial.confirmFinalStep(game); syncHud(); });
+els.replayIntroBtn.addEventListener('click', () => startRun(currentMode, true, null, true, false));
+els.restartBtn.addEventListener('click', () => startRun(currentMode, true, null, false, false));
+els.playAgainBtn.addEventListener('click', () => startRun(currentMode, true, null, false, false));
 els.watchCreditsBtn.addEventListener('click', () => playCinematic('outro_win', () => showDebriefModal()));
-els.tryChaosBtn.addEventListener('click', () => startRun('chaos', true));
+els.tryChaosBtn.addEventListener('click', () => startRun('chaos', true, null, false, false));
 els.cineSkipBtn.addEventListener('click', () => cinematic.skip());
 els.cineDebriefBtn.addEventListener('click', () => cinematic.skip());
-els.cineReplayBtn.addEventListener('click', () => startRun(currentMode, true));
-els.modeBtns.forEach(btn => btn.addEventListener('click', () => startRun(btn.dataset.mode, true)));
+els.cineReplayBtn.addEventListener('click', () => startRun(currentMode, true, null, false, false));
+els.modeBtns.forEach(btn => btn.addEventListener('click', () => startRun(btn.dataset.mode, true, null, false, false)));
 
 els.camBtn.addEventListener('click', () => {
   const mode = scene3d.toggleCameraMode();
@@ -657,7 +669,7 @@ els.toggleAiBtn.addEventListener('click', () => {
   const collapsed = els.aiBody.classList.toggle('hidden');
   els.toggleAiBtn.textContent = collapsed ? '+' : '−';
 });
-els.resetMemBtn.addEventListener('click', () => { clearNemesisMemory(); startRun(currentMode, started); });
+els.resetMemBtn.addEventListener('click', () => { clearNemesisMemory(); startRun(currentMode, started, null, false, false); });
 
 els.bikeBtn.addEventListener('click', () => { soundEngine.unlock(); game.toggleBike(); syncHud(); });
 els.dashBtn.addEventListener('click', () => { soundEngine.unlock(); game.activateDash(); syncHud(); });
@@ -667,7 +679,6 @@ els.zoneActionBtn.addEventListener('click', () => { soundEngine.unlock(); game.t
 els.altActionBtn.addEventListener('click', () => { soundEngine.unlock(); game.triggerZoneAction(true); syncHud(); });
 els.swatBtn.addEventListener('click', () => { soundEngine.unlock(); game.swatNearestPing(); syncHud(); });
 
-// Free 6-Provider LLM Dropdown sync
 els.llmProvider.addEventListener('change', () => {
   const p = FREE_LLM_PROVIDERS[els.llmProvider.value];
   if (!p) return;
@@ -676,7 +687,7 @@ els.llmProvider.addEventListener('change', () => {
 });
 
 els.llmTwistBtn.addEventListener('click', async () => {
-  els.llmStatus.textContent = 'Asking live free LLM for a custom Chinese campus dilemma…';
+  els.llmStatus.textContent = 'Asking live free LLM for a custom Chinese Senior High dilemma…';
   try {
     const dilemma = await generateLiveLlmDilemma({
       providerId: els.llmProvider.value,
@@ -692,11 +703,11 @@ els.llmTwistBtn.addEventListener('click', async () => {
   }
 });
 
-// Expose hook for automated browser playtesting, Visual QA & 3D video capture
 window.__CAMPUS_3D__ = {
   getGame: () => game,
   getScene: () => scene3d,
   getCinematic: () => cinematic,
+  getTutorial: () => tutorial,
   playCinematic,
   skipCinematic: () => cinematic.skip(),
   startRun,

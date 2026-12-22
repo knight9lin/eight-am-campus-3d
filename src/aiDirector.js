@@ -1,393 +1,295 @@
-// 8AM Campus 3D — Online Contextual UCB1 AI Nemesis Director + Cross-Run Persistent Memory
-// Real-time RL adversary targeting Chinese student survival habits across 6 physical 3D tactics.
+// GAOKAO 05:30 — Online Contextual UCB1 AI Head Teacher Director + Cross-Run Persistent Memory
+// Learns each player's high-school survival habits (parries, freeze-acting, dash routes, burnout patterns)
+// in real time via EWMA Q-value updates and carries damped belief priors across runs via localStorage!
 
-export const AI_ARMS = [
-  {
+export const NEMESIS_STORAGE_KEY = 'gaokao_0530_ai_nemesis_v2';
+
+export const TACTIC_CATALOG = {
+  PING_SWARM: {
     id: 'PING_SWARM',
-    label: 'WeChat 99+ Bomb',
-    short: '99+ Pings',
+    name: 'WuSan Homework Barrage',
+    short: '五三题海 (Homework)',
     color: '#ff3b5c',
-    desc: 'Homing 3D red-dot class group & Douyin notifications diving to snap your Focus.',
+    desc: 'Fires dodgeable 3D red Homework/Mock-Exam bombs—time [SPACE] to Perfect-Parry for +8% Readiness!',
   },
-  {
+  FLASH_BAIT: {
     id: 'FLASH_BAIT',
-    label: 'Fence Milk Tea Trap',
-    short: 'Boba Bait',
+    name: 'PE Class Stolen by Math!',
+    short: '体育课被占 (PE Ambush)',
     color: '#ffb800',
-    desc: 'Giant spinning 3D $9.50 Late-Night Milk Tea & Fried Chicken deal along the quad.',
+    desc: 'Tempts you with a bright "Free PE Period / Milk Tea" trap that snaps into a Math Teacher pop-quiz!',
   },
-  {
-    id: 'ROOMMATE_NOISE',
-    label: '2AM Dorm Voice Blast',
-    short: 'Dorm Noise',
-    color: '#ff4d8d',
-    desc: 'Expanding 3D neon acoustic shockwave from Dorm 402—jump, dash, or shield through it!',
-  },
-  {
-    id: 'HALLWAY_CHATTER',
-    label: 'Head Teacher Death Stare',
-    short: 'Death Stare',
-    color: '#ff3b5c',
-    desc: '3D Head Teacher / Dean sweeps campus with a crimson Death Stare cone—freeze, parry, or evade!',
-  },
-  {
-    id: 'GROUP_FREELOADER',
-    label: 'Pop Quiz / Team Flake',
-    short: 'Pop Quiz',
+  DORM_NOISE: {
+    id: 'DORM_NOISE',
+    name: '23:30 Snore & Bell Shockwave',
+    short: '午夜钟声 (Shockwave)',
     color: '#a78bfa',
-    desc: 'Surprise mock-exam add-on or ghosting teammate—cuts progress unless Flow >= 1.5x.',
+    desc: 'Emits an expanding dorm/bell stress ring—press [J] to Jump cleanly over it for +50 style pts!',
   },
-  {
-    id: 'SURPRISE_BILL',
-    label: 'Campus Micro-Bill',
-    short: 'Micro-Bill',
+  HALLWAY_CHATTER: {
+    id: 'HALLWAY_CHATTER',
+    name: 'Head Teacher Death Stare',
+    short: '班主任凝视 (Death Stare)',
+    color: '#fb923c',
+    desc: 'Sweeps the crimson gaze cone & patrols campus—FREEZE or hold [SPACE] inside the cone to fake studying!',
+  },
+  GROUP_FREELOADER: {
+    id: 'GROUP_FREELOADER',
+    name: 'Surprise Pop-Quiz Siren',
+    short: '突击周测 (Pop Quiz)',
     color: '#38e8ff',
-    desc: 'Dorm electricity reload, mock-paper printing fee, or broken charger testing your ¥300 ($42).',
+    desc: 'Triggers an immediate high-school pressure spike—forces fast movement to Golden Key-Points!',
   },
-];
+  HIDDEN_FEE: {
+    id: 'HIDDEN_FEE',
+    name: 'Mock Ranking Anxiety',
+    short: '月考放榜 (Rank Drop)',
+    color: '#f43f5e',
+    desc: 'Posts class mock rankings on the bulletin board—drains Sanity unless you grab Mom’s Soup or Track breathers.',
+  },
+};
 
-export const NEMESIS_STORAGE_KEY = 'eight_am_campus_3d_nemesis_v1';
+const ARM_IDS = Object.keys(TACTIC_CATALOG);
 
-export function loadNemesisMemory(storage = typeof localStorage !== 'undefined' ? localStorage : null) {
+export function loadNemesisMemory() {
   try {
-    if (!storage) return null;
-    const raw = storage.getItem(NEMESIS_STORAGE_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw);
-    return parsed && typeof parsed === 'object' ? parsed : null;
+    if (typeof localStorage === 'undefined') return null;
+    const raw = localStorage.getItem(NEMESIS_STORAGE_KEY);
+    return raw ? JSON.parse(raw) : null;
   } catch {
     return null;
   }
 }
 
-export function saveNemesisMemory(mem, storage = typeof localStorage !== 'undefined' ? localStorage : null) {
+export function saveNemesisMemory(mem) {
   try {
-    if (!storage) return;
-    storage.setItem(NEMESIS_STORAGE_KEY, JSON.stringify(mem));
+    if (typeof localStorage === 'undefined') return;
+    localStorage.setItem(NEMESIS_STORAGE_KEY, JSON.stringify(mem));
   } catch {}
 }
 
-export function clearNemesisMemory(storage = typeof localStorage !== 'undefined' ? localStorage : null) {
+export function clearNemesisMemory() {
   try {
-    if (!storage) return;
-    storage.removeItem(NEMESIS_STORAGE_KEY);
+    if (typeof localStorage === 'undefined') return;
+    localStorage.removeItem(NEMESIS_STORAGE_KEY);
   } catch {}
 }
 
 export class AdaptiveAIDirector {
   constructor(rng = Math.random, priorMemory = null) {
     this.rng = rng;
+    this.alpha = 0.36;
+    this.exploreC = 0.56;
     this.totalPulls = 0;
     this.nemesisLevel = 1;
-    this.nemesisOpeningTaunt = 'Fresh scan of your Chinese campus routine—beat 8AM roll-call & survive on ¥300 ($42).';
+    this.runsPlayed = 0;
+    this.nemesisOpeningTaunt = 'Head Teacher AI calibrating your 05:30 high-school survival habits…';
+    this.arms = {};
     this.qHistory = [];
 
-    this.arms = {};
-    for (const arm of AI_ARMS) {
-      let priorQ = 0.5;
-      if (priorMemory?.armPriors && typeof priorMemory.armPriors[arm.id] === 'number') {
-        priorQ = Number((0.5 * 0.6 + priorMemory.armPriors[arm.id] * 0.4).toFixed(3));
-      }
-      this.arms[arm.id] = {
-        ...arm,
+    for (const id of ARM_IDS) {
+      this.arms[id] = {
+        ...TACTIC_CATALOG[id],
+        qValue: 0.5,
         pulls: 0,
-        rewardSum: 0,
-        qValue: priorQ,
+        lastReward: 0.5,
         lastContextScore: 0.5,
       };
     }
 
-    if (priorMemory && priorMemory.runsPlayed >= 1) {
-      this.nemesisLevel = Math.min(9, priorMemory.runsPlayed + 1);
-      this.nemesisOpeningTaunt = this.buildNemesisTaunt(priorMemory);
+    if (priorMemory && priorMemory.arms) {
+      this.runsPlayed = Number(priorMemory.runsPlayed || 0);
+      this.nemesisLevel = Math.min(9, 1 + this.runsPlayed);
+      for (const id of ARM_IDS) {
+        const prevQ = Number(priorMemory.arms[id]);
+        if (Number.isFinite(prevQ)) {
+          this.arms[id].qValue = Number((0.5 + (prevQ - 0.5) * 0.42).toFixed(3));
+        }
+      }
+      if (priorMemory.topWeakness) {
+        this.nemesisOpeningTaunt = `Run #${this.runsPlayed + 1} (LV.${this.nemesisLevel}): I remember "${priorMemory.topWeakness}" — no mercy this countdown!`;
+      }
     }
 
     this.profile = {
-      librarySeconds: 0,
-      dormSeconds: 0,
-      trackSeconds: 0,
-      bikeSeconds: 0,
+      studyDwellSec: 0,
+      dormDwellSec: 0,
+      canteenMeals: 0,
+      soupGrabs: 0,
+      trackJogs: 0,
+      sparksCollected: 0,
       shieldBlocks: 0,
       perfectParries: 0,
+      stareFakeActs: 0,
+      stareCaught: 0,
       dashesUsed: 0,
-      jumpsUsed: 0,
-      pingHits: 0,
+      jumpsOverNoise: 0,
       baitsTaken: 0,
-      baitsDodged: 0,
-      napsTaken: 0,
-      budgetMeals: 0,
-      freelanceGigs: 0,
-      trackJogs: 0,
-      npcSlows: 0,
-      eightAmHit: 0,
-      eightAmMissed: 0,
+      baitsResisted: 0,
+      pingsHit: 0,
       dilemmasChosen: 0,
-      impulseChoices: 0,
     };
 
-    this.decisionLog = [];
     this.lastDecision = {
       armId: null,
-      label: 'Calibrating',
-      reason: this.nemesisOpeningTaunt,
+      armName: 'Observing Student…',
       ucbScore: 0.5,
-      playerWeakness: this.nemesisLevel > 1 ? `Nemesis Memory Lv.${this.nemesisLevel}` : 'Calibrating Habits',
+      reason: this.nemesisOpeningTaunt,
+      playerWeakness: this.runsPlayed > 0 ? `Prior Run #${this.runsPlayed} Profile Loaded` : 'Calibrating Habits…',
     };
 
-    this.recordSparklineSample(0);
+    this.recordHistorySnapshot(0);
   }
 
-  buildNemesisTaunt(mem) {
-    if (mem.lastParries >= 4) {
-      return `Run #${mem.runsPlayed + 1}: You parried ${mem.lastParries} pings last time! Shifting pressure to Boba traps & Patrol NPCs.`;
-    }
-    if (mem.lastBaitsTaken >= 1) {
-      return `Run #${mem.runsPlayed + 1}: Caught you buying $9.50 fence milk tea last run. Pre-warming Boba traps!`;
-    }
-    if (mem.lastEightAmMissed >= 1) {
-      return `Run #${mem.runsPlayed + 1}: Late for 8AM Roll-Call last run! Deploying Dean Patrol onto your morning sprint.`;
-    }
-    if (mem.lastWon) {
-      return `Run #${mem.runsPlayed + 1}: You survived Finals Week once—ramping up adaptive 3D campus chaos!`;
-    }
-    return `Run #${mem.runsPlayed + 1}: Loaded previous telemetry. Expect faster counter-adaptation.`;
-  }
-
-  exportMemory(existing, gameState) {
-    const prevRuns = existing?.runsPlayed || 0;
-    const armPriors = {};
-    for (const [id, arm] of Object.entries(this.arms)) {
-      armPriors[id] = arm.qValue;
-    }
-    return {
-      runsPlayed: prevRuns + 1,
-      lastWon: gameState.status === 'won',
-      lastScore: gameState.score,
-      lastParries: this.profile.shieldBlocks,
-      lastBaitsTaken: this.profile.baitsTaken,
-      lastEightAmMissed: this.profile.eightAmMissed,
-      armPriors,
-      updatedAt: Date.now(),
-    };
-  }
-
-  recordSparklineSample(timeSec) {
+  recordHistorySnapshot(elapsedSec = 0) {
     this.qHistory.push({
-      t: Math.round(timeSec),
-      PING_SWARM: this.arms.PING_SWARM.qValue,
-      FLASH_BAIT: this.arms.FLASH_BAIT.qValue,
-      HALLWAY_CHATTER: this.arms.HALLWAY_CHATTER.qValue,
-      GROUP_FREELOADER: this.arms.GROUP_FREELOADER.qValue,
+      t: Number(elapsedSec.toFixed(1)),
+      PING_SWARM: Number(this.arms.PING_SWARM.qValue.toFixed(3)),
+      FLASH_BAIT: Number(this.arms.FLASH_BAIT.qValue.toFixed(3)),
+      HALLWAY_CHATTER: Number(this.arms.HALLWAY_CHATTER.qValue.toFixed(3)),
+      GROUP_FREELOADER: Number(this.arms.GROUP_FREELOADER.qValue.toFixed(3)),
     });
-    if (this.qHistory.length > 18) this.qHistory.shift();
+    if (this.qHistory.length > 26) this.qHistory.shift();
   }
 
-  observeStep(state, dt) {
-    const z = state.currentZoneId;
-    if (z === 'library') this.profile.librarySeconds += dt;
-    else if (z === 'dorm') this.profile.dormSeconds += dt;
-    else if (z === 'track') this.profile.trackSeconds += dt;
-    if (state.player.onBike) this.profile.bikeSeconds += dt;
+  observe(dt, state) {
+    if (state.currentZoneId === 'library') this.profile.studyDwellSec += dt;
+    if (state.currentZoneId === 'dorm') this.profile.dormDwellSec += dt;
   }
 
-  observeDilemmaChoice(tag, timeSec) {
-    this.profile.dilemmasChosen += 1;
-    if (tag === 'impulse') {
-      this.profile.impulseChoices += 1;
-      this.recordOutcome('FLASH_BAIT', 0.92, 'Dilemma revealed spending impulse', timeSec);
-    } else if (tag === 'discipline') {
-      this.recordOutcome('FLASH_BAIT', 0.14, 'Resisted dilemma temptation', timeSec);
-    } else if (tag === 'hustle') {
-      this.recordOutcome('SURPRISE_BILL', 0.25, 'Built cash cushion', timeSec);
-    } else if (tag === 'grind') {
-      this.recordOutcome('PING_SWARM', 0.72, 'High-risk cramming chosen', timeSec);
-    }
-  }
-
-  detectWeakness(state) {
-    if (state.eightAmActive) return state.chapter === 1 ? '05:30 AM Morning Reading Panic (五点半早读)' : '07:45 AM 8AM Roll-Call Panic (早八打卡)';
-    if (state.dormBlackout) return '23:30 Lights-Out Flashlight Check (查寝手电)';
-    if (state.energy < 32) return 'All-Nighter Exhaustion (Low Energy)';
-    if (state.wallet < 14) return 'Month-End ¥300 Crunch (< $14)';
-    if (this.profile.baitsTaken + this.profile.impulseChoices >= 1 && this.profile.baitsTaken >= this.profile.baitsDodged) {
-      return 'Late-Night Milk Tea Impulse';
-    }
-    if (this.profile.shieldBlocks >= 3 && this.profile.pingHits === 0) {
-      return 'Parry Master (Shifting Tactics)';
-    }
-    if (this.profile.librarySeconds > 11 && state.currentZoneId === 'library') {
-      return 'Study Hall Tunnel Vision';
-    }
-    if (state.sanity < 40) return 'Mock-Exam Despair (Low Sanity)';
-    return 'Balanced Campus Pacing';
-  }
-
-  contextualAffinity(armId, state) {
+  computeContextScore(armId, s) {
     switch (armId) {
       case 'PING_SWARM': {
-        const inLib = state.currentZoneId === 'library' ? 0.36 : 0.12;
-        const blockPenalty = Math.min(0.45, this.profile.shieldBlocks * 0.08);
-        return Math.max(0.14, Math.min(1, 0.54 + inLib - blockPenalty));
+        const parryPenalty = Math.min(0.42, (this.profile.shieldBlocks + this.profile.perfectParries) * 0.085);
+        return Math.max(0.12, Math.min(0.96, 0.58 + (s.flowMultiplier - 1) * 0.14 - parryPenalty));
       }
       case 'FLASH_BAIT': {
-        const tired = state.energy < 60 ? 0.32 : 0.06;
-        const hasCash = state.wallet >= 9.5 ? 0.24 : -0.38;
-        const impulseBoost = Math.min(0.32, (this.profile.baitsTaken + this.profile.impulseChoices) * 0.16);
-        return Math.max(0.08, Math.min(1, 0.40 + tired + hasCash + impulseBoost));
+        const tiredNeed = s.sanity < 68 || s.energy < 65 ? 0.30 : 0.10;
+        const resistPenalty = Math.min(0.32, this.profile.baitsResisted * 0.09);
+        return Math.max(0.12, Math.min(0.96, 0.44 + tiredNeed + this.profile.baitsTaken * 0.14 - resistPenalty));
       }
-      case 'ROOMMATE_NOISE': {
-        const inDorm = state.currentZoneId === 'dorm' ? 0.44 : 0.14;
-        const lateNight = state.clockHour >= 21 ? 0.24 : 0.04;
-        return Math.max(0.14, Math.min(1, 0.30 + inDorm + lateNight));
+      case 'DORM_NOISE': {
+        const lateBonus = s.clockHour >= 19.5 ? 0.28 : 0.08;
+        const jumpPen = Math.min(0.30, this.profile.jumpsOverNoise * 0.09);
+        return Math.max(0.12, Math.min(0.95, 0.36 + lateBonus + (s.energy < 45 ? 0.2 : 0) - jumpPen));
       }
       case 'HALLWAY_CHATTER': {
-        const rush = state.eightAmActive || state.assignmentProgress >= 75 ? 0.44 : 0.18;
-        const outside = !state.currentZoneId ? 0.24 : 0.08;
-        return Math.max(0.14, Math.min(1, 0.32 + rush + outside));
+        const actPen = Math.min(0.3, this.profile.stareFakeActs * 0.08);
+        return Math.max(0.16, Math.min(0.96, 0.52 + (s.eightAmActive ? 0.22 : 0.10) + this.profile.stareCaught * 0.14 - actPen));
       }
       case 'GROUP_FREELOADER': {
-        const midWork = state.assignmentProgress >= 28 && state.assignmentProgress < 94 ? 0.40 : -0.26;
-        return Math.max(0.06, Math.min(1, 0.36 + midWork));
+        return Math.max(0.14, Math.min(0.94, 0.36 + (s.readiness > 45 ? 0.32 : 0.12)));
       }
-      case 'SURPRISE_BILL': {
-        if (state.wallet < 9) return 0.04;
-        const comfortable = state.wallet >= 26 ? 0.34 : 0.12;
-        return Math.max(0.05, Math.min(1, 0.30 + comfortable));
+      case 'HIDDEN_FEE': {
+        return Math.max(0.14, Math.min(0.92, s.sanity < 55 ? 0.72 : 0.38));
       }
       default:
-        return 0.4;
+        return 0.5;
     }
+  }
+
+  detectPlayerWeakness(s) {
+    if (this.profile.stareCaught >= 2) return 'Caught Moving Under Death Stare';
+    if (this.profile.baitsTaken >= 1) return 'Fell for Fake PE / Milk Tea Trap';
+    if (this.profile.pingsHit >= 2) return 'Overwhelmed by Homework Barrage';
+    if (this.profile.perfectParries >= 2) return 'Homework Parry Master — Shifting Tactics!';
+    if (this.profile.stareFakeActs >= 2) return 'Oscar-Level Fake Studying Actor!';
+    if (s.energy < 35) return '05:30 Sleep Deprivation Danger';
+    if (s.sanity < 38) return 'Gaokao Burnout Danger';
+    return 'High-School Sprinter — Probing Habits';
   }
 
   chooseNextAction(state) {
     this.totalPulls += 1;
-    const c = 0.46;
-    let bestArm = null;
+    let bestId = ARM_IDS[0];
     let bestScore = -Infinity;
-    const ranked = [];
 
-    for (const arm of Object.values(this.arms)) {
-      const ctx = this.contextualAffinity(arm.id, state);
-      arm.lastContextScore = Number(ctx.toFixed(2));
-      const explore = c * Math.sqrt(Math.log(this.totalPulls + 1) / (arm.pulls + 1));
-      const jitter = (this.rng() - 0.5) * 0.04;
-      const ucb = arm.qValue * 0.54 + ctx * 0.46 + explore + jitter;
-
-      ranked.push({
-        id: arm.id,
-        short: arm.short,
-        q: Number(arm.qValue.toFixed(2)),
-        ctx: arm.lastContextScore,
-        score: Number(ucb.toFixed(2)),
-      });
+    for (const id of ARM_IDS) {
+      const arm = this.arms[id];
+      const ctx = this.computeContextScore(id, state);
+      arm.lastContextScore = ctx;
+      const exploreBonus = arm.pulls === 0
+        ? 0.50
+        : this.exploreC * Math.sqrt(Math.log(this.totalPulls + 1) / arm.pulls);
+      const ucb = 0.54 * arm.qValue + 0.46 * ctx + exploreBonus + (this.rng() - 0.5) * 0.04;
       if (ucb > bestScore) {
         bestScore = ucb;
-        bestArm = arm;
+        bestId = id;
       }
     }
 
-    bestArm.pulls += 1;
-    ranked.sort((a, b) => b.score - a.score);
-    const weakness = this.detectWeakness(state);
-    const reason = this.explainChoice(bestArm.id, state, weakness);
+    const chosen = this.arms[bestId];
+    chosen.pulls += 1;
+    const weakness = this.detectPlayerWeakness(state);
+
+    let reason = `UCB1 selected ${chosen.short} (Q=${chosen.qValue.toFixed(2)}, Ctx=${chosen.lastContextScore.toFixed(2)}).`;
+    if (bestId === 'HALLWAY_CHATTER') {
+      reason = `Head Teacher Death Stare active! FREEZE or hold [SPACE] inside the crimson cone to fake studying!`;
+    } else if (bestId === 'PING_SWARM') {
+      reason = `Launching WuSan Homework Barrage (Q=${chosen.qValue.toFixed(2)}) — time [SPACE] to parry!`;
+    } else if (bestId === 'FLASH_BAIT') {
+      reason = `PE Teacher "fell sick" ambush set! Watch out for fake free-period traps!`;
+    } else if (bestId === 'DORM_NOISE') {
+      reason = `Midnight bell shockwave expanding — press [J] to jump cleanly over it!`;
+    }
 
     this.lastDecision = {
-      armId: bestArm.id,
-      label: bestArm.label,
-      ucbScore: Number(bestScore.toFixed(2)),
+      armId: bestId,
+      armName: chosen.name,
+      ucbScore: bestScore,
+      reason,
       playerWeakness: weakness,
-      reason,
-      topArms: ranked.slice(0, 3),
     };
-
-    this.decisionLog.unshift({
-      timeSec: Math.round(state.elapsedSec),
-      armId: bestArm.id,
-      label: bestArm.label,
-      reason,
-    });
-    if (this.decisionLog.length > 8) this.decisionLog.pop();
-
-    this.recordSparklineSample(state.elapsedSec);
+    this.recordHistorySnapshot(state.elapsedSec || 0);
     return this.lastDecision;
   }
 
-  recordOutcome(armId, reward, note = '', timeSec = null) {
+  recordOutcome(armId, reward, note = '', elapsedSec = 0) {
     const arm = this.arms[armId];
     if (!arm) return;
-    const r = Math.max(0, Math.min(1, reward));
-    arm.rewardSum += r;
-    const alpha = 0.36;
-    const oldQ = arm.qValue;
-    arm.qValue = Number((arm.qValue * (1 - alpha) + r * alpha).toFixed(3));
-    if (note && this.decisionLog[0] && this.decisionLog[0].armId === armId) {
-      this.decisionLog[0].outcome = `${note} (Q ${oldQ.toFixed(2)}→${arm.qValue.toFixed(2)})`;
+    const clamped = Math.max(0, Math.min(1, reward));
+    arm.lastReward = clamped;
+    arm.qValue = arm.qValue + this.alpha * (clamped - arm.qValue);
+    if (note) {
+      this.lastDecision = {
+        ...this.lastDecision,
+        reason: `${note} → ${arm.short} Q now ${arm.qValue.toFixed(2)}`,
+      };
     }
-    if (timeSec !== null) this.recordSparklineSample(timeSec);
+    this.recordHistorySnapshot(elapsedSec);
   }
 
-  explainChoice(armId, state, weakness) {
-    switch (armId) {
-      case 'PING_SWARM':
-        return `${weakness} → launching 3D WeChat 99+ swarm to shatter your ${state.flowMultiplier.toFixed(1)}× Flow.`;
-      case 'FLASH_BAIT':
-        return `Energy ${Math.round(state.energy)}% with $${state.wallet.toFixed(0)} left → dropping a 3D $9.50 Boba trap on the quad.`;
-      case 'ROOMMATE_NOISE':
-        return `Targeting Dorm 402 recovery with a 3D expanding 2AM voice-chat shockwave.`;
-      case 'HALLWAY_CHATTER':
-        return state.chapter === 1
-          ? `Deploying Head Teacher's crimson Death Stare patrol across the quad!`
-          : `Report at ${Math.round(state.assignmentProgress)}% → steering a 3D Campus Patrol NPC onto your path.`;
-      case 'GROUP_FREELOADER':
-        return `Mid-paper grind → dropping a surprise mock quiz / team flake test.`;
-      case 'SURPRISE_BILL':
-        return `Wallet cushion ($${state.wallet.toFixed(0)}) spotted → triggering a realistic campus expense.`;
-      default:
-        return 'Adapting 3D campus chaos vector to live telemetry.';
-    }
+  exportMemory(prevMem, game) {
+    const armsOut = {};
+    for (const id of ARM_IDS) armsOut[id] = Number(this.arms[id].qValue.toFixed(3));
+    return {
+      runsPlayed: (prevMem?.runsPlayed || 0) + 1,
+      topWeakness: this.detectPlayerWeakness(game),
+      lastScore: game.score,
+      arms: armsOut,
+      updatedAt: Date.now(),
+    };
   }
 
-  generateCopingDebrief(state) {
+  generateCopingDebrief(game) {
     const p = this.profile;
-    const totalPings = p.shieldBlocks + p.pingHits;
-    const shieldRate = totalPings > 0 ? Math.round((p.shieldBlocks / totalPings) * 100) : 100;
-    const parryWord = p.perfectParries === 1 ? 'Perfect Parry' : 'Perfect Parries';
+    let archetype = 'Balanced Gaokao Survivor (稳健高三战神)';
+    if (p.perfectParries >= 3 && p.stareFakeActs >= 1) archetype = 'Reflex Parry & Fake-Study Legend (考场反杀王)';
+    else if (p.sparksCollected >= 8 && p.dashesUsed >= 4) archetype = '05:30 Campus Speedrunner (早读闪电侠)';
+    else if (p.stareCaught >= 2) archetype = 'Caught by Head Teacher (后窗重点关注对象)';
+    else if (p.baitsTaken >= 2) archetype = 'PE-Class Believer (真信体育课不被占)';
 
-    let archetype = 'Balanced Campus Survivor';
-    if (p.perfectParries >= 3 || (p.shieldBlocks >= 5 && shieldRate >= 70)) archetype = 'DND Focus Parry Legend';
-    else if (p.eightAmHit >= 3 && p.budgetMeals >= 2 && p.baitsTaken === 0) archetype = '8AM Canteen Discipline God';
-    else if (p.freelanceGigs >= 2) archetype = 'Campus Wall Side-Hustler';
-    else if (p.baitsTaken >= 2) archetype = 'Fence Milk Tea Victim';
-    else if (state.energy <= 10) archetype = '24h Self-Study All-Nighter';
+    const sorted = Object.values(this.arms).sort((a, b) => b.qValue - a.qValue);
+    const nemesis = sorted[0];
+    const mastered = sorted[sorted.length - 1];
 
     const insights = [
-      `Roll-Call record: ${p.eightAmHit} on-time, ${p.eightAmMissed} late · Shared-Bike Dashes: ${p.dashesUsed}× · Jumps: ${p.jumpsUsed}×.`,
+      `Hardest Gaokao pressure: ${nemesis.name} (final Q=${nemesis.qValue.toFixed(2)}).`,
+      `Your sharpest counter: ${mastered.name} — pushed AI belief down to Q=${mastered.qValue.toFixed(2)}.`,
+      `High-school grit: ${game.eightAmStreak}× 05:30 bells beat, ${p.sparksCollected} Golden Key-Points grabbed, ${p.perfectParries} Perfect Parries, ${p.stareFakeActs} Oscar-level Fake-Study dodges.`,
+      `Self-care balance: ${p.canteenMeals} Canteen hot trays, ${p.soupGrabs} Mom’s Fence Soups, ${p.trackJogs} Track breathers, ${p.dilemmasChosen} tough 23:30/daily choices.`,
+      `Head Teacher AI saved to LV.${Math.min(9, this.runsPlayed + 2)} — Run #${this.runsPlayed + 2} will counter your strengths from minute one!`,
     ];
-
-    if (p.shieldBlocks > 0) {
-      insights.push(
-        `Parried ${p.shieldBlocks} WeChat 99+ bombs (${shieldRate}% block rate, ${p.perfectParries} ${parryWord})—forcing AI Ping Swarm down to Q=${this.arms.PING_SWARM.qValue.toFixed(2)}.`
-      );
-    } else if (p.pingHits > 0) {
-      insights.push(
-        `WeChat pings snapped your Flow ${p.pingHits}×. Time [SPACE] right before impact for a 3D Perfect Parry +8% progress!`
-      );
-    }
-
-    if (p.baitsTaken > 0) {
-      insights.push(
-        `Bought ${p.baitsTaken} $9.50 fence milk-tea trap(s). Sprint to 1st Canteen ($3.50) or jog the Red Track (+16 Sanity free) instead!`
-      );
-    } else {
-      insights.push(
-        `Zero impulse milk-tea traps taken! Kept $${state.wallet.toFixed(2)} (≈ ¥${Math.round(state.wallet * 7.1)}) intact.`
-      );
-    }
-
-    insights.push(
-      `Nemesis AI saved your 3D campus habits for Run #${this.nemesisLevel + 1}—click "Ok, One More Try!" to face an AI that remembers.`
-    );
-
-    return { archetype, shieldRate, insights };
+    return { archetype, insights };
   }
 }

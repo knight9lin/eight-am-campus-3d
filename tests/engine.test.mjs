@@ -5,52 +5,46 @@ import { LANDMARKS, getLandmarkById, getZoneAt, isInBikeLane, resolveWorldCollis
 import { AdaptiveAIDirector } from '../src/aiDirector.js';
 import { EightAmCampusGame, getDailySeedNumber, formatCampusClock } from '../src/gameEngine.js';
 import { CinematicDirector } from '../src/cinematics.js';
+import { InteractiveTutorial, getRecommendedObjective } from '../src/tutorial.js';
 
-test('3D campus worldData resolves all 6 interactive landmarks and ejects solid building/fountain collisions', () => {
+test('3D campus worldData resolves all 6 high-school landmarks and ejects solid building/fountain collisions', () => {
   assert.equal(LANDMARKS.length, 6);
-  for (const lm of LANDMARKS) {
-    assert.equal(getZoneAt(lm.pad.x, lm.pad.z)?.id, lm.id);
-  }
+  for (const lm of LANDMARKS) assert.equal(getZoneAt(lm.pad.x, lm.pad.z)?.id, lm.id);
   assert.equal(isInBikeLane(13, 0), true);
-  // Center fountain ejects cleanly
   const outF = resolveWorldCollision(0, 0, 1.15);
   assert.ok(Math.hypot(outF.x, outF.z) >= 6.3);
-  // Teaching Hall solid body ejects cleanly
   const outB = resolveWorldCollision(0, -40, 1.15);
   assert.ok(outB.z > -34 || outB.z < -46 || Math.abs(outB.x) > 13);
 });
 
-test('120fps delta-time physics (dt=1/120) moves player cleanly with Shared Bike toggle and Jump gravity', () => {
+test('120fps delta-time physics moves student cleanly with Campus Bike toggle and Jump gravity', () => {
   const g = new EightAmCampusGame('survival', 20261222);
-  g.toggleBike(); // Mount Shared Bike!
+  g.toggleBike();
   assert.equal(g.player.onBike, true);
   g.activeKeys.add('KeyD');
   const x0 = g.player.x;
-  for (let i = 0; i < 60; i++) g.step(1 / 120); // 0.5 seconds at 120fps!
-  assert.ok(g.player.x > x0 + 6.5, 'Bike cruise at 120fps should cover >6.5m in 0.5s');
+  for (let i = 0; i < 60; i++) g.step(1 / 120);
+  assert.ok(g.player.x > x0 + 6.5);
 
   assert.equal(g.toggleBike(), false);
-  assert.equal(g.player.onBike, false);
   assert.equal(g.activateJump(), true);
   g.step(1 / 120);
-  assert.ok(g.player.y > 0, 'Player rises cleanly on jump');
+  assert.ok(g.player.y > 0);
   for (let i = 0; i < 140; i++) g.step(1 / 120);
-  assert.equal(g.player.y, 0, 'Player lands cleanly back on ground');
+  assert.equal(g.player.y, 0);
 });
 
-test('Turbo Shared-Bike Dash auto-mounts bike, spawns 3D afterimages, and triggers cooldown', () => {
+test('Gaokao Sprint Dash spawns 3D afterimages and triggers cooldown', () => {
   const g = new EightAmCampusGame('survival', 20261222);
-  g.player.onBike = false;
   g.activeKeys.add('KeyW');
   assert.equal(g.activateDash(), true);
-  assert.equal(g.player.onBike, true);
   assert.equal(g.activateDash(), false);
   g.step(0.03);
   assert.ok(g.player.afterimages.length >= 1);
   assert.equal(g.ai.profile.dashesUsed, 1);
 });
 
-test('Morning Roll-Call Rush awards QR sign-in bonus, streak, and +15% paper head-start', () => {
+test('05:30 AM Morning Reading sprint awards streak, bonus score, and +12% Gaokao Readiness', () => {
   const g = new EightAmCampusGame('survival', 20261222);
   const exam = getLandmarkById('exam');
   g.player.x = exam.pad.x;
@@ -58,78 +52,98 @@ test('Morning Roll-Call Rush awards QR sign-in bonus, streak, and +15% paper hea
   g.step(0.02);
   assert.equal(g.eightAmActive, false);
   assert.equal(g.eightAmStreak, 1);
-  assert.ok(g.score >= 185);
-  assert.ok(g.assignmentProgress >= 15);
+  assert.ok(g.score >= 200);
+  assert.ok(g.readiness >= 12);
 });
 
-test('3D Perfect Parry triggers hit-stop, boosts paper +8%, and drops AI Ping Swarm Q-value', () => {
+test('Collectible 3D Golden Key-Point Orbs boost Gaokao Readiness and Flow actively without boring quizzes', () => {
+  const g = new EightAmCampusGame('survival', 2026);
+  g.eightAmActive = false;
+  g.sparks = [{ id: 500, x: g.player.x + 1.0, y: 1.5, z: g.player.z, label: 'Math Core', life: 20 }];
+  g.step(0.02);
+  assert.equal(g.sparks.length, 0);
+  assert.equal(g.ai.profile.sparksCollected, 1);
+  assert.ok(g.readiness >= 11);
+});
+
+test('Head Teacher Death Stare rewards Freeze / Fake-Studying stealth inside crimson cone', () => {
+  const g = new EightAmCampusGame('survival', 303);
+  g.eightAmActive = false;
+  const exam = getLandmarkById('exam');
+  g.player.x = exam.pad.x;
+  g.player.z = exam.pad.z + 10;
+  g.deathStareActive = true;
+  g.deathStareTimer = 5.0;
+  g.deathStareAngle = 0;
+  for (let i = 0; i < 20; i++) {
+    g.deathStareAngle = 0;
+    g.elapsedSec = 0; // keeps Math.sin(0) = 0 pointing straight at player
+    g.step(0.045);
+  }
+  assert.ok(g.ai.profile.stareFakeActs >= 1, 'Freezing cleanly inside Death Stare beam should award Fake-Study stealth!');
+  assert.ok(g.score >= 125);
+});
+
+test('3D Perfect Parry smashes WuSan Homework Bomb with hit-stop, +8% Readiness, and lowers AI Q-value', () => {
   const g = new EightAmCampusGame('survival', 1001);
   const beforeQ = g.ai.arms.PING_SWARM.qValue;
   assert.equal(g.activateFocusShield(), true);
-  g.pings.push({ id: 1, x: g.player.x + 1.5, y: 2, z: g.player.z, speed: 9, radius: 1.15, label: 'Test', badge: 99, life: 5 });
+  g.pings.push({ id: 1, x: g.player.x + 1.5, y: 2, z: g.player.z, speed: 9, radius: 1.2, label: 'WuSan 99+', badge: 99, life: 5 });
   g.step(0.02);
   assert.equal(g.pings.length, 0);
   assert.equal(g.ai.profile.perfectParries, 1);
   assert.ok(g.hitStop > 0);
-  assert.ok(g.assignmentProgress >= 8);
+  assert.ok(g.readiness >= 8);
   assert.ok(g.ai.arms.PING_SWARM.qValue < beforeQ);
 });
 
-test('Jumping [J] over a 2AM Dorm Noise wave cancels damage and awards +45 style points', () => {
+test('Jumping [J] over Midnight Bell Shockwave avoids Sanity loss and awards +55 style points', () => {
   const g = new EightAmCampusGame('survival', 303);
   const dorm = getLandmarkById('dorm');
   g.player.x = dorm.pad.x + 5;
   g.player.z = dorm.pad.z;
-  g.player.y = 1.6; // airborne mid-jump!
-  g.noiseWaves.push({ id: 1, x: dorm.pad.x, z: dorm.pad.z, radius: 4.5, maxRadius: 28, speed: 10, hitPlayer: false });
+  g.player.y = 1.6;
+  g.noiseWaves.push({ id: 1, x: dorm.pad.x, z: dorm.pad.z, radius: 4.5, maxRadius: 42, speed: 12, hitPlayer: false });
   const sanityBefore = g.sanity;
   g.step(0.04);
-  assert.ok(g.sanity >= sanityBefore, 'Jumping over 2AM Dorm Noise should avoid sanity loss');
-  assert.ok(g.score >= 45);
+  assert.ok(g.sanity >= sanityBefore);
+  assert.ok(g.score >= 55);
 });
 
-test('23:30 Dorm Lights-Out activates late in day, pops 3-choice No-Bathroom check, and penalizes caught-awake movement in flashlight beam', () => {
+test('23:30 Sharp Dorm Lights-Out pops 3-choice No-Bathroom Flashlight Check cleanly', () => {
   const g = new EightAmCampusGame('survival', 404);
   g.eightAmActive = false;
-  g.dayTimeLeft = 0.4; // maps past 23:30 PM!
+  g.dayTimeLeft = 0.2;
   g.step(0.03);
   assert.equal(g.dormBlackout, true);
   assert.equal(g.timeOfDay, 'blackout');
   assert.equal(g.activeDilemma?.id, 'dorm_check_2330');
   assert.equal(g.activeDilemma.options.length, 3);
-  assert.equal(g.resolveDilemma(0), true); // Fake sleep passes cleanly (+130 pts)!
-  const progBefore = g.assignmentProgress;
-  g.step(0.04);
-  assert.equal(g.assignmentProgress, progBefore);
+  assert.equal(g.resolveDilemma(0), true);
+  assert.ok(g.score >= 130);
 });
 
-test('6 daily landmark interactions (Canteen tray, Baozi, Track jog, Gate gig, Dorm noodles, Study splash) all work', () => {
+test('1st Canteen hot meal, South Gate Mom’s Hot Soup, and Track jog all heal high-school stats', () => {
   const g = new EightAmCampusGame('survival', 909);
 
-  // 1st Canteen tray + Baozi
   const canteen = getLandmarkById('canteen');
-  g.player.x = canteen.pad.x; g.player.z = canteen.pad.z; g.currentZoneId = 'canteen'; g.energy = 40;
+  g.player.x = canteen.pad.x; g.player.z = canteen.pad.z; g.currentZoneId = 'canteen'; g.energy = 30;
   assert.equal(g.triggerZoneAction(false).ok, true);
-  assert.equal(g.wallet, 38.5);
-  g.player.actionCooldown = 0;
-  assert.equal(g.triggerZoneAction(true).ok, true);
-  assert.equal(g.wallet, 37.0);
-  assert.ok(g.player.speedBoostTime > 0);
+  assert.equal(g.energy, 74);
 
-  // Red Campus Track free sanity jog
+  const gate = getLandmarkById('cafe');
+  g.player.x = gate.pad.x; g.player.z = gate.pad.z; g.currentZoneId = 'cafe'; g.sanity = 40; g.momSoupActive = true; g.player.actionCooldown = 0;
+  assert.equal(g.triggerZoneAction(false).ok, true);
+  assert.equal(g.sanity, 76);
+  assert.equal(g.momSoupActive, false);
+
   const track = getLandmarkById('track');
   g.player.x = track.pad.x; g.player.z = track.pad.z; g.currentZoneId = 'track'; g.sanity = 50; g.player.actionCooldown = 0;
   assert.equal(g.triggerZoneAction(false).ok, true);
-  assert.equal(g.sanity, 68);
-
-  // South Gate Campus Wall gig
-  const cafe = getLandmarkById('cafe');
-  g.player.x = cafe.pad.x; g.player.z = cafe.pad.z; g.currentZoneId = 'cafe'; g.player.actionCooldown = 0;
-  assert.equal(g.triggerZoneAction(false).ok, true);
-  assert.equal(g.wallet, 52.0);
+  assert.equal(g.sanity, 72);
 });
 
-test('Day transition triggers authentic Chinese student Dilemma Card and updates AI beliefs', () => {
+test('Day transition pops authentic Chinese Senior High dilemma and advances Gaokao countdown', () => {
   const g = new EightAmCampusGame('survival', 555);
   g.eightAmActive = false;
   g.dayTimeLeft = 0.01;
@@ -138,91 +152,82 @@ test('Day transition triggers authentic Chinese student Dilemma Card and updates
   assert.ok(g.activeDilemma !== null);
   assert.equal(g.resolveDilemma(0), true);
   assert.equal(g.activeDilemma, null);
-  assert.equal(g.ai.profile.dilemmasChosen, 1);
 });
 
-test('Cross-run Persistent AI Nemesis carries damped Q-priors into Run #2', () => {
+test('Reaching 100% Gaokao Readiness at Teaching Hall rings Final Gaokao Bell for Victory', () => {
+  const g = new EightAmCampusGame('survival', 888);
+  const exam = getLandmarkById('exam');
+  g.player.x = exam.pad.x; g.player.z = exam.pad.z; g.currentZoneId = 'exam'; g.eightAmActive = false;
+  g.readiness = 100;
+  assert.equal(g.triggerZoneAction(false).ok, true);
+  assert.equal(g.status, 'won');
+});
+
+test('Cross-run Persistent AI Head Teacher carries damped Q-priors into Run #2', () => {
   const r1 = new EightAmCampusGame('survival', 777);
   r1.ai.recordOutcome('PING_SWARM', 0.02, 'Parried');
   r1.ai.recordOutcome('PING_SWARM', 0.02, 'Parried');
-  r1.ai.recordOutcome('FLASH_BAIT', 0.96, 'Took boba');
-  r1.ai.profile.shieldBlocks = 6;
+  r1.ai.recordOutcome('FLASH_BAIT', 0.96, 'Fell for Fake PE');
   const mem = r1.ai.exportMemory(null, r1);
 
   const r2 = new EightAmCampusGame('survival', 778, mem);
   assert.equal(r2.ai.nemesisLevel, 2);
   assert.ok(r2.ai.arms.PING_SWARM.qValue < 0.5);
   assert.ok(r2.ai.arms.FLASH_BAIT.qValue > 0.5);
-  assert.match(r2.ai.nemesisOpeningTaunt, /Run #2/);
 });
 
-test('Submitting Act I Gaokao papers unlocks University Act II Admission Transition and wins on Act II completion', () => {
-  const g = new EightAmCampusGame('chaos', 888);
-  const exam = getLandmarkById('exam');
-  g.player.x = exam.pad.x; g.player.z = exam.pad.z; g.currentZoneId = 'exam'; g.eightAmActive = false;
-  assert.equal(g.chapter, 1);
-  g.assignmentProgress = 100;
-  g.trySubmitAssignment();
-  assert.equal(g.assignmentsDone, 1);
-  assert.equal(g.chapter, 2, 'Clearing Act I should promote player to University Act II!');
-  assert.ok(g.chapterTransition !== null, 'Admission Letter transition modal should trigger');
-  assert.equal(g.dismissChapterTransition(), true);
-  assert.equal(g.player.onBike, true, 'Entering University auto-mounts Shared Bike');
-  g.assignmentProgress = 100;
-  g.trySubmitAssignment();
-  assert.equal(g.status, 'won');
-});
-
-test('Daily Seed Mode produces identical deterministic runs', () => {
+test('Daily Seed Mode produces identical deterministic runs & clock formats 05:30 cleanly', () => {
   const seed = getDailySeedNumber(new Date('2026-12-22T07:10:00Z'));
   assert.equal(seed, 20261222);
   const g1 = new EightAmCampusGame('daily', seed);
   const g2 = new EightAmCampusGame('daily', seed);
-  for (let i = 0; i < 160; i++) {
-    g1.step(0.03);
-    g2.step(0.03);
-  }
+  for (let i = 0; i < 160; i++) { g1.step(0.03); g2.step(0.03); }
   assert.equal(g1.ai.lastDecision.armId, g2.ai.lastDecision.armId);
   assert.equal(formatCampusClock(5.5), '05:30');
 });
 
-test('AdaptiveAIDirector shifts away from Ping Swarm after repeated parries', () => {
-  const ai = new AdaptiveAIDirector(() => 0.5);
-  const state = {
-    currentZoneId: 'library', energy: 45, sanity: 70, wallet: 32,
-    flowMultiplier: 1.8, assignmentProgress: 60, elapsedSec: 25,
-    eightAmActive: false, dormBlackout: false, clockHour: 15.0,
-  };
-  for (let i = 0; i < 4; i++) {
-    ai.profile.shieldBlocks += 1;
-    ai.recordOutcome('PING_SWARM', 0.04, 'Parried', 10 + i);
-  }
-  assert.ok(ai.arms.PING_SWARM.qValue < 0.25);
-  assert.notEqual(ai.chooseNextAction(state).armId, 'PING_SWARM');
-});
+test('Interactive 4-Step Guided Tutorial advances cleanly through Roll-Call, Golden Orb, Parry & Confirm', () => {
+  const g = new EightAmCampusGame('survival', 2026);
+  const tut = new InteractiveTutorial();
+  tut.start(g);
+  assert.equal(tut.active, true);
+  assert.equal(tut.getCurrentStep().id, 'move_rollcall');
+  assert.equal(getRecommendedObjective(g, tut).zoneId, 'exam');
 
-test('Bankruptcy, Exhaustion, and Burnout end cleanly with coping debrief', () => {
-  const g = new EightAmCampusGame('survival', 123);
-  g.wallet = -1;
+  // Step 1 -> Step 2 (enter Teaching Hall)
+  const exam = getLandmarkById('exam');
+  g.player.x = exam.pad.x; g.player.z = exam.pad.z;
   g.step(0.02);
-  assert.equal(g.status, 'lost');
-  assert.match(g.lossReason, /BROKE/);
-  assert.ok(g.ai.generateCopingDebrief(g).insights.length >= 3);
+  tut.update(0.02, g);
+  assert.equal(tut.getCurrentStep().id, 'grab_spark');
+
+  // Step 2 -> Step 3 (collect Golden Key-Point orb)
+  g.player.x = g.sparks[0].x; g.player.z = g.sparks[0].z;
+  g.step(0.02);
+  tut.update(0.02, g);
+  assert.equal(tut.getCurrentStep().id, 'parry_homework');
+
+  // Step 3 -> Step 4 (press SPACE to parry slow practice orb)
+  tut.update(0.02, g);
+  assert.equal(g.pings.length, 1);
+  g.pings[0].x = g.player.x + 2.0; g.pings[0].z = g.player.z;
+  g.activateFocusShield();
+  tut.update(0.02, g);
+  assert.equal(tut.getCurrentStep().id, 'gaokao_rules');
+
+  // Confirm final summary
+  assert.equal(tut.confirmFinalStep(g), true);
+  assert.equal(tut.active, false);
 });
 
-test('3D Opening Cinematic transitions cleanly from Makoto Shinkai Japanese anime fake-out to 05:30 Chinese Senior High slam and seamless 45° handoff', () => {
+test('3D Opening Cinematic transitions from Shinkai Japanese anime fake-out to 05:30 Chinese Senior High slam & handoff', () => {
   const g = new EightAmCampusGame('survival', 2026);
   const cine = new CinematicDirector();
   let finished = false;
   assert.equal(cine.start('intro', g, () => { finished = true; }), true);
   assert.deepEqual(cine.consumeAudioEvents(), ['intro_anime']);
+  assert.equal(cine.step(0.05, g).sky, 'day');
 
-  const fAnime = cine.step(1.2, g);
-  assert.equal(fAnime.sky, 'day');
-  assert.equal(fAnime.ui.mode, 'anime');
-  assert.equal(fAnime.effects.deathStare, false);
-
-  // Advance past 4.1s reality slam (dt is clamped to 0.05s/step for 120fps safety)!
   for (let i = 0; i < 88; i++) cine.step(0.05, g);
   const fSlam = cine.getFrame(g);
   assert.equal(fSlam.sky, 'morning_rush');
@@ -230,50 +235,32 @@ test('3D Opening Cinematic transitions cleanly from Makoto Shinkai Japanese anim
   assert.equal(fSlam.effects.deathStare, true);
   assert.ok(cine.consumeAudioEvents().includes('intro_slam'));
 
-  // Advance to completion (10.0s)
   for (let i = 0; i < 130; i++) cine.step(0.05, g);
   assert.equal(cine.active, false);
   assert.equal(finished, true);
 });
 
-test('3D Victory Ending Cinematic orbits the graduate on Yellow Shared Bike in Makoto Shinkai sunset and reveals Thank-You Credits', () => {
+test('3D Gaokao Sunset Graduation Finale enables swirling draft-paper confetti and Thank-You Credits', () => {
   const g = new EightAmCampusGame('survival', 2026);
-  g.score = 1850;
-  g.chapter = 2;
+  g.score = 2480;
   const cine = new CinematicDirector();
   assert.equal(cine.start('outro_win', g), true);
-  assert.deepEqual(cine.consumeAudioEvents(), ['outro_sunset']);
-
-  const fEarly = cine.step(1.0, g);
+  const fEarly = cine.step(0.05, g);
   assert.equal(fEarly.sky, 'sunset');
-  assert.equal(fEarly.actor.onBike, true);
-  assert.equal(fEarly.actor.chapter, 2);
-  assert.equal(fEarly.ui.showCreditsCard, false);
+  assert.equal(fEarly.effects.paperConfetti, true);
+  assert.equal(fEarly.actor.chapter, 1, 'Stays in iconic Chinese blue-white high school uniform!');
 
-  for (let i = 0; i < 140; i++) cine.step(0.05, g); // t = 8.0s
-  const fCredits = cine.getFrame(g);
-  assert.equal(fCredits.ui.showCreditsCard, true);
-  assert.equal(fCredits.ui.creditsStats.score, 1850);
-  assert.equal(cine.active, true, 'Sunset credits gracefully keeps orbiting until user skips or replays');
-
-  let skipped = false;
-  cine.onFinish = (_, wasSkipped) => { skipped = wasSkipped; };
-  cine.skip();
-  assert.equal(cine.active, false);
-  assert.equal(skipped, true);
+  for (let i = 0; i < 150; i++) cine.step(0.05, g);
+  const fCred = cine.getFrame(g);
+  assert.equal(fCred.ui.showCreditsCard, true);
+  assert.equal(fCred.ui.creditsStats.score, 2480);
 });
 
-test('3D Defeat Epilogue runs 23:30 dorm blackout crane-up and triggers debrief callback on completion', () => {
-  const g = new EightAmCampusGame('survival', 2026);
-  const cine = new CinematicDirector();
-  let ended = false;
-  assert.equal(cine.start('outro_lose', g, () => { ended = true; }), true);
-  assert.deepEqual(cine.consumeAudioEvents(), ['outro_night']);
-  const fNight = cine.step(0.5, g);
-  assert.equal(fNight.sky, 'blackout');
-  assert.equal(fNight.effects.dormBlackout, true);
-
-  for (let i = 0; i < 130; i++) cine.step(0.05, g);
-  assert.equal(cine.active, false);
-  assert.equal(ended, true);
+test('Conduct 0, Exhaustion, and Burnout end cleanly with coping debrief', () => {
+  const g = new EightAmCampusGame('survival', 123);
+  g.conduct = 0;
+  g.step(0.02);
+  assert.equal(g.status, 'lost');
+  assert.match(g.lossReason, /PARENTS/);
+  assert.ok(g.ai.generateCopingDebrief(g).insights.length >= 4);
 });

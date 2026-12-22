@@ -1,17 +1,15 @@
-// 8AM Campus 3D — Open 3D Chinese School/University Campus World Definition
-// Coordinate space: X in [-56, +56], Z in [-56, +56] (meters). Y is up!
+// GAOKAO 05:30 (高三最后五天) — Open 3D Chinese Senior High Campus World Definition
+// Coordinate space: X in [-54, +54], Z in [-54, +54] (meters). Y is up!
 // Pure ES module shared by simulation engine, Three.js 3D renderer, mini-radar, and automated tests.
 
 export const WORLD_HALF = 54;
 
-// 6 Explorable Interactive 3D Campus Landmarks (Buildings + Athletic Track!)
-// Each building has a solid architectural footprint (`body`) and an interactive glowing front plaza (`pad`)
-// so players can walk or ride right up to the entrance, stairs, or courtyard without clipping into walls.
+// 6 Explorable Interactive 3D Chinese High-School Campus Landmarks
 export const LANDMARKS = [
   {
     id: 'dorm',
     name: 'Dorm 402',
-    cnTag: '宿舍楼 402',
+    cnTag: '高三宿舍 402',
     x: -32,
     z: -28,
     body: { x: -34, z: -34, w: 20, d: 12, h: 13.5 },
@@ -19,13 +17,13 @@ export const LANDMARKS = [
     accent: '#a78bfa',
     wallColor: 0x3b3363,
     roofColor: 0x241d45,
-    actionLabel: '[E] Bunk Nap (+38E) · [R] Noodles (-$2.50)',
-    desc: '4-story Chinese student dorm. Power cuts off at 23:00 sharp—rest before Dorm Aunty patrols!',
+    actionLabel: '[E] Power Nap (+38E) · [R] Hidden Snacks (+16E, +10S)',
+    desc: '6-bed Chinese high-school dorm with AC units & rooftop solar tanks. Lights cut at 23:30 sharp—no bathroom allowed!',
   },
   {
     id: 'exam',
     name: 'Teaching Hall',
-    cnTag: '教学楼 · 早八早读',
+    cnTag: '高三教学楼',
     x: 0,
     z: -32,
     body: { x: 0, z: -40, w: 26, d: 12, h: 15.5 },
@@ -33,13 +31,13 @@ export const LANDMARKS = [
     accent: '#10f5b2',
     wallColor: 0x1e4d46,
     roofColor: 0x112e2a,
-    actionLabel: '[E] 8AM QR Sign-In / Submit Paper',
-    desc: 'Sprint here before 08:00 AM Roll-Call locks! Also where you submit 100% finished exam papers & reports.',
+    actionLabel: '[E] 05:30 Morning Roll-Call / Enter Gaokao Hall!',
+    desc: 'Sprint here before the 05:30 AM Morning Reading gate locks! Also where you sit the final Gaokao Exam once ready.',
   },
   {
     id: 'library',
-    name: '24h Study Hall',
-    cnTag: '晚自习 · 图书馆',
+    name: 'Evening Study',
+    cnTag: '晚自习教室',
     x: 32,
     z: -28,
     body: { x: 34, z: -34, w: 20, d: 12, h: 14.5 },
@@ -47,8 +45,8 @@ export const LANDMARKS = [
     accent: '#38e8ff',
     wallColor: 0x1b3b5c,
     roofColor: 0x0e2238,
-    actionLabel: 'AUTO GRIND 2.4× · [E] Cold-Water Focus',
-    desc: 'Glass self-study hall & library. Stays brilliantly lit past the 23:00 dorm blackout!',
+    actionLabel: '[E] Cold-Water Face Splash (+24E, +12% Ready)',
+    desc: 'Bright glass evening self-study hall. Splash cold water to shake off drowsiness and bank steady Gaokao readiness.',
   },
   {
     id: 'canteen',
@@ -61,13 +59,13 @@ export const LANDMARKS = [
     accent: '#ffb800',
     wallColor: 0x6b3a1c,
     roofColor: 0x9e2a2b,
-    actionLabel: '[E] $3.50 Meal Tray · [R] $1.50 Baozi Boost',
-    desc: 'Steaming campus trays & red lanterns. Sprint here at noon to eat cheap instead of $9.50 fence takeout.',
+    actionLabel: '[E] Hot Tray Meal (+42E) · [R] Quick Steamed Bun (+20E + Speed)',
+    desc: 'Sprint here at the 12:00 Lunch Bell before Auntie’s shaking spoon runs out of pork!',
   },
   {
     id: 'cafe',
     name: 'South Gate',
-    cnTag: '南门校墙 · 接单',
+    cnTag: '南门铁栅栏',
     x: 32,
     z: 24,
     body: { x: 35, z: 32, w: 20, d: 10, h: 10.5 },
@@ -75,8 +73,8 @@ export const LANDMARKS = [
     accent: '#ff4d8d',
     wallColor: 0x5c1d3e,
     roofColor: 0x3b0f27,
-    actionLabel: '[E] Campus Wall Gig (+$15, -17E)',
-    desc: 'Iconic Chinese school archway & takeout fence. Tutor / rescue PPT slides (+$15) when ¥300 ($42) runs dry.',
+    actionLabel: '[E] Mom’s Thermos Soup through Fence (+32S, +26E!)',
+    desc: 'Closed campus gate. When Mom arrives with hot soup through the iron bars, run here to heal Sanity & Energy!',
   },
   {
     id: 'track',
@@ -84,23 +82,23 @@ export const LANDMARKS = [
     cnTag: '操场跑操',
     x: 0,
     z: 35,
-    body: null, // open walkable/rideable red running track!
+    body: null,
     pad: { x: 0, z: 35, rx: 16.0, rz: 8.0 },
     accent: '#fb7185',
     wallColor: 0x9f2b38,
     roofColor: 0x7f1d28,
-    actionLabel: '[E] Quick Morning Jog (+16 Sanity, Free!)',
-    desc: 'Red plastic campus running track. Jog a quick lap to shake off exam despair and restore Sanity for free.',
+    actionLabel: '[E] Breathe & Jog Lap (+22 Sanity — watch out for Math Teacher!)',
+    desc: 'Red plastic running track for morning drills & rare PE class—unless the PE teacher “falls sick” again!',
   },
 ];
 
-// Yellow Shared-Bike Express Loop around the central Lotus Fountain (+40% cruise boost!)
+// Central Yellow Campus Sprint Loop around the Lotus Fountain (+35% dash/run speed!)
 export const BIKE_LOOP = {
   innerR: 9.5,
   outerR: 16.5,
 };
 
-// 14 Lush Golden Ginkgo Trees placed cleanly around campus plazas (zero chase-cam road occlusion!)
+// 14 Golden Ginkgo & Sakura Trees cleanly framing campus avenues
 export const TREE_SPOTS = [
   { x: -19, z: -13 }, { x: 19, z: -13 },
   { x: -19, z: 14 },  { x: 21, z: 15 },
@@ -143,21 +141,18 @@ export function resolveWorldCollision(x, z, radius = 1.1) {
   let nx = Math.max(-WORLD_HALF + radius, Math.min(WORLD_HALF - radius, x));
   let nz = Math.max(-WORLD_HALF + radius, Math.min(WORLD_HALF - radius, z));
 
-  // Central Lotus Fountain circle collision
   const fdx = nx - FOUNTAIN.x;
   const fdz = nz - FOUNTAIN.z;
   const fDist = Math.hypot(fdx, fdz);
   const fMin = FOUNTAIN.r + radius;
   if (fDist < fMin) {
-    if (fDist < 0.001) {
-      nx = FOUNTAIN.x + fMin;
-    } else {
+    if (fDist < 0.001) nx = FOUNTAIN.x + fMin;
+    else {
       nx = FOUNTAIN.x + (fdx / fDist) * fMin;
       nz = FOUNTAIN.z + (fdz / fDist) * fMin;
     }
   }
 
-  // Building AABB collisions
   for (const lm of LANDMARKS) {
     const b = lm.body;
     if (!b) continue;
@@ -190,7 +185,6 @@ export function resolveWorldCollision(x, z, radius = 1.1) {
     }
   }
 
-  // Tree trunk collisions (small 0.9m trunk radius so you can ride under golden canopies!)
   for (const tr of TREE_SPOTS) {
     const dx = nx - tr.x;
     const dz = nz - tr.z;
