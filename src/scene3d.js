@@ -393,17 +393,17 @@ export class CampusScene3D {
       this.scene.add(padMesh);
       this.padRings[lm.id] = padMesh;
 
-      // Single Crisp Floating Bilingual Billboard Plaque right above each landmark doorway (ALWAYS readable in 45° & Chase Cam!)
+      // Crisp Bilingual Architectural Signboards (Zero Z-clipping from ANY 360° camera angle!)
       const signTex = makeSignTexture(lm.name, lm.cnTag, lm.accent);
-      const spriteMat = new THREE.SpriteMaterial({ map: signTex, transparent: true, depthTest: true });
-      const labelSprite = new THREE.Sprite(spriteMat);
-      const labelY = lm.body ? 5.8 : 3.4;
-      const labelZ = lm.body ? (lm.body.z < 0 ? lm.body.z + lm.body.d / 2 + 1.1 : lm.body.z - lm.body.d / 2 - 1.1) : lm.pad.z;
-      labelSprite.position.set(lm.pad.x, labelY, labelZ);
-      labelSprite.scale.set(10.6, 3.05, 1);
-      this.scene.add(labelSprite);
-
-      if (!lm.body) continue; // Red Running Track has no building body!
+      if (!lm.body) {
+        // Open Red Running Track has no walls -> camera-facing floating Sprite plaque
+        const spriteMat = new THREE.SpriteMaterial({ map: signTex, transparent: true, depthTest: true });
+        const labelSprite = new THREE.Sprite(spriteMat);
+        labelSprite.position.set(lm.pad.x, 3.4, lm.pad.z);
+        labelSprite.scale.set(10.6, 3.05, 1);
+        this.scene.add(labelSprite);
+        continue;
+      }
 
       const b = lm.body;
       const bGroup = new THREE.Group();
@@ -441,8 +441,21 @@ export class CampusScene3D {
       roof.castShadow = true;
       bGroup.add(roof);
 
-      // Building-specific iconic Chinese architectural details!
+      // Flush-mounted architectural facade signboard (never twists into building walls!)
       const faceSignZ = b.z < 0 ? b.d / 2 + 0.16 : -b.d / 2 - 0.16;
+      const signMat = new THREE.MeshBasicMaterial({ map: signTex });
+      const signY = Math.min(6.4, b.h * 0.56);
+      const frontSign = new THREE.Mesh(new THREE.PlaneGeometry(11.0, 3.15), signMat);
+      frontSign.position.set(0, signY, faceSignZ + (b.z < 0 ? 0.34 : -0.34));
+      frontSign.rotation.y = b.z < 0 ? 0 : Math.PI;
+      bGroup.add(frontSign);
+      // South-side buildings (Canteen / South Gate) also mount a south-facing fascia plaque so 45° diorama reads them cleanly
+      if (b.z > 0) {
+        const southSign = new THREE.Mesh(new THREE.PlaneGeometry(10.6, 3.0), signMat);
+        southSign.position.set(0, signY, b.d / 2 + 0.42);
+        southSign.rotation.y = 0;
+        bGroup.add(southSign);
+      }
 
       // Emissive Windows Grid (Dorm windows visibly SNAP BLACK at 23:30!)
       const winColor = lm.id === 'library' ? 0x38e8ff : lm.id === 'canteen' ? 0xffcb66 : 0xffe49e;
@@ -923,19 +936,23 @@ export class CampusScene3D {
     };
   }
 
-  render(game, dt) {
-    const t = game.elapsedSec;
-    const pl = game.player;
+  render(game, dt, cineFrame = null) {
+    const isCine = Boolean(cineFrame && cineFrame.active);
+    const t = isCine ? (game.elapsedSec + performance.now() * 0.001) : game.elapsedSec;
+    const pl = isCine ? cineFrame.actor : game.player;
+    const activeChapter = isCine ? cineFrame.actor.chapter : game.chapter;
+    const activeBlackout = isCine ? cineFrame.effects.dormBlackout : game.dormBlackout;
 
     // 1. Smoothly Interpolate Makoto Shinkai Gradient Skydome, Sun Orb, Clouds & Streetlamp Lighting!
-    const todKey = this.skyTextures[game.timeOfDay] ? game.timeOfDay : 'day';
+    const rawTod = isCine ? cineFrame.sky : game.timeOfDay;
+    const todKey = this.skyTextures[rawTod] ? rawTod : 'day';
     if (this.currentSkyKey !== todKey) {
       this.currentSkyKey = todKey;
       this.skyDomeMat.map = this.skyTextures[todKey];
       this.skyDomeMat.needsUpdate = true;
     }
     const targetTheme = SKY_THEMES[todKey] || SKY_THEMES.day;
-    const skyLerp = 1 - Math.exp(-3.2 * dt);
+    const skyLerp = isCine ? (1 - Math.exp(-7.5 * dt)) : (1 - Math.exp(-3.2 * dt));
     this.scene.background.lerp(targetTheme.sky, skyLerp);
     this.scene.fog.color.lerp(targetTheme.fog, skyLerp);
     this.sunLight.color.lerp(targetTheme.sunColor, skyLerp);
@@ -960,15 +977,15 @@ export class CampusScene3D {
     }
     // 23:30 Dorm Blackout: Dorm 402 windows snap DARK!
     for (const dm of this.dormWindowMats) {
-      dm.emissiveIntensity = game.dormBlackout ? 0.0 : targetTheme.windowEmissive;
-      dm.color.setHex(game.dormBlackout ? 0x111827 : 0xffe49e);
+      dm.emissiveIntensity = activeBlackout ? 0.0 : targetTheme.windowEmissive;
+      dm.color.setHex(activeBlackout ? 0x111827 : 0xffe49e);
     }
     for (const om of this.otherWindowMats) {
       om.emissiveIntensity = Math.max(0.25, targetTheme.windowEmissive);
     }
 
     // 2. Act I Blue-White High School Uniform -> Act II University Streetwear Hoodie Swap!
-    if (game.chapter === 1) {
+    if (activeChapter === 1) {
       this.torsoMat.color.setHex(0x2563eb);
       this.sleeveMat.color.setHex(0xf8fafc);
     } else {
@@ -979,21 +996,21 @@ export class CampusScene3D {
     // 3. Animate Player Avatar + Shared Bike + 3D Geodesic Shield
     this.playerRoot.position.set(pl.x, pl.y, pl.z);
     this.playerRoot.rotation.y = pl.yaw;
-    this.playerTiltGroup.rotation.z = pl.tilt;
+    this.playerTiltGroup.rotation.z = pl.tilt || 0;
 
-    this.bikeGroup.visible = pl.onBike;
-    this.charGroup.position.y = pl.onBike ? 0.42 : Math.abs(Math.sin(pl.stepPhase)) * 0.16;
+    this.bikeGroup.visible = Boolean(pl.onBike);
+    this.charGroup.position.y = pl.onBike ? 0.42 : Math.abs(Math.sin(pl.stepPhase || 0)) * 0.16;
     if (pl.onBike) {
-      this.frontWheel.rotation.x = pl.wheelSpin;
-      this.backWheel.rotation.x = pl.wheelSpin;
-      this.leftLeg.rotation.x = Math.sin(pl.wheelSpin * 0.7) * 0.45;
-      this.rightLeg.rotation.x = -Math.sin(pl.wheelSpin * 0.7) * 0.45;
+      this.frontWheel.rotation.x = pl.wheelSpin || 0;
+      this.backWheel.rotation.x = pl.wheelSpin || 0;
+      this.leftLeg.rotation.x = Math.sin((pl.wheelSpin || 0) * 0.7) * 0.45;
+      this.rightLeg.rotation.x = -Math.sin((pl.wheelSpin || 0) * 0.7) * 0.45;
       this.leftArm.rotation.x = -0.85;
       this.rightArm.rotation.x = -0.85;
-      this.bikeHeadlight.material.opacity = (game.timeOfDay === 'night' || game.timeOfDay === 'blackout') ? 0.24 : 0.0;
+      this.bikeHeadlight.material.opacity = (todKey === 'night' || todKey === 'blackout' || todKey === 'sunset') ? 0.24 : 0.0;
     } else {
-      const moving = Math.hypot(pl.vx, pl.vz) > 0.6;
-      const swing = moving ? Math.sin(pl.stepPhase) * 0.75 : 0;
+      const moving = isCine ? (pl.stepPhase > 0) : (Math.hypot(pl.vx, pl.vz) > 0.6);
+      const swing = moving ? Math.sin(pl.stepPhase || 0) * 0.75 : 0;
       this.leftLeg.rotation.x = swing;
       this.rightLeg.rotation.x = -swing;
       this.leftArm.rotation.x = -swing * 0.8;
@@ -1001,7 +1018,7 @@ export class CampusScene3D {
     }
 
     // 3D Geodesic Shield
-    const shActive = pl.shieldTime > 0;
+    const shActive = !isCine && pl.shieldTime > 0;
     this.shieldMesh.visible = shActive;
     this.shieldInner.visible = shActive;
     if (shActive) {
@@ -1016,9 +1033,10 @@ export class CampusScene3D {
     }
 
     // Dash Afterimages
+    const ghosts = isCine ? [] : pl.afterimages;
     for (let i = 0; i < this.afterimagePool.length; i++) {
       const gm = this.afterimagePool[i];
-      const ghost = pl.afterimages[i];
+      const ghost = ghosts[i];
       if (ghost) {
         gm.visible = true;
         gm.position.set(ghost.x, ghost.y + 1.2, ghost.z);
@@ -1029,23 +1047,24 @@ export class CampusScene3D {
     }
 
     // 4. Dynamic Beacons, 23:30 Aunty Flashlight & Head Teacher Death Stare Cone!
-    const showBeacon = game.eightAmActive || game.assignmentProgress >= 100;
+    const showBeacon = isCine ? cineFrame.effects.beacon : (game.eightAmActive || game.assignmentProgress >= 100);
     this.beaconMesh.visible = showBeacon;
     if (showBeacon) {
-      this.beaconMat.color.setHex(game.assignmentProgress >= 100 ? 0x10f5b2 : 0xff3b5c);
+      this.beaconMat.color.setHex(isCine ? cineFrame.effects.beaconColor : (game.assignmentProgress >= 100 ? 0x10f5b2 : 0xff3b5c));
       this.beaconMat.opacity = 0.24 + Math.sin(t * 9) * 0.14;
       this.beaconMesh.rotation.y += dt * 1.6;
     }
 
-    this.auntyPivot.visible = game.dormBlackout;
-    if (game.dormBlackout) {
-      this.auntyPivot.rotation.y = -game.auntyAngle;
-      this.auntyConeMat.opacity = game.auntyAlertTime > 0 ? 0.5 : 0.34;
+    this.auntyPivot.visible = activeBlackout;
+    if (activeBlackout) {
+      this.auntyPivot.rotation.y = isCine ? -cineFrame.effects.auntyAngle : -game.auntyAngle;
+      this.auntyConeMat.opacity = (!isCine && game.auntyAlertTime > 0) ? 0.5 : 0.36;
     }
 
-    this.starePivot.visible = game.deathStareActive;
-    if (game.deathStareActive) {
-      this.starePivot.rotation.y = game.deathStareAngle;
+    const showStare = isCine ? cineFrame.effects.deathStare : game.deathStareActive;
+    this.starePivot.visible = showStare;
+    if (showStare) {
+      this.starePivot.rotation.y = isCine ? cineFrame.effects.deathStareAngle : game.deathStareAngle;
     }
 
     // Pulse active zone ring
@@ -1135,35 +1154,42 @@ export class CampusScene3D {
       pt.mesh.material.opacity = pt.life / pt.maxLife;
     }
 
-    // 8. Silky 120fps Spring-Damped Camera (Default: Crisp Wide 45° Diorama 3D | [V]: Cinematic Behind-Bike Chase Cam!)
+    // 8. Silky 120fps Spring-Damped Camera (Cinematic In-Engine Cutscene | 45° Diorama | [V] Chase Cam!)
     const desiredPos = new THREE.Vector3();
     const desiredLook = new THREE.Vector3();
-    if (this.cameraMode === 'diorama') {
+    if (isCine) {
+      desiredPos.set(cineFrame.camPos.x, cineFrame.camPos.y, cineFrame.camPos.z);
+      desiredLook.set(cineFrame.camLook.x, cineFrame.camLook.y, cineFrame.camLook.z);
+      this.camPos.copy(desiredPos);
+      this.camLook.copy(desiredLook);
+    } else if (this.cameraMode === 'diorama') {
       // Wide panoramic 45° diorama framing all surrounding Chinese campus landmarks & red track!
       desiredPos.set(pl.x * 0.62, 34, pl.z * 0.62 + 39);
       desiredLook.set(pl.x * 0.72, 1.4, pl.z * 0.72 - 4.0);
+      const camLerp = 1 - Math.exp(-7.5 * dt);
+      this.camPos.lerp(desiredPos, camLerp);
+      this.camLook.lerp(desiredLook, camLerp);
     } else {
       // Dramatic Behind-Bike GTA / Genshin Chase Cam showing glowing sky, sun orb & horizon!
       const backX = -Math.sin(pl.yaw) * 13.5;
       const backZ = -Math.cos(pl.yaw) * 13.5;
       desiredPos.set(pl.x + backX, 7.6 + pl.y * 0.45, pl.z + backZ);
       desiredLook.set(pl.x + Math.sin(pl.yaw) * 10, 2.8 + pl.y * 0.35, pl.z + Math.cos(pl.yaw) * 10);
+      const camLerp = 1 - Math.exp(-7.5 * dt);
+      this.camPos.lerp(desiredPos, camLerp);
+      this.camLook.lerp(desiredLook, camLerp);
     }
 
-    const camLerp = 1 - Math.exp(-7.5 * dt);
-    this.camPos.lerp(desiredPos, camLerp);
-    this.camLook.lerp(desiredLook, camLerp);
-
-    // Dynamic FOV kick during Turbo Shared-Bike Dash!
-    const targetFov = pl.dashTime > 0 ? 58 : (this.cameraMode === 'chase' ? 54 : 45);
+    // Dynamic FOV kick during Cinema / Turbo Shared-Bike Dash!
+    const targetFov = isCine ? (cineFrame.fov || 46) : (pl.dashTime > 0 ? 58 : (this.cameraMode === 'chase' ? 54 : 45));
     if (Math.abs(this.camera.fov - targetFov) > 0.05) {
-      this.camera.fov += (targetFov - this.camera.fov) * (1 - Math.exp(-10 * dt));
+      this.camera.fov += (targetFov - this.camera.fov) * (isCine ? 1 : (1 - Math.exp(-10 * dt)));
       this.camera.updateProjectionMatrix();
     }
 
-    // Subtle impact screen shake
-    const shakeX = game.screenShake > 0.2 ? Math.sin(t * 95) * game.screenShake * 0.08 : 0;
-    const shakeY = game.screenShake > 0.2 ? Math.cos(t * 82) * game.screenShake * 0.08 : 0;
+    // Subtle impact screen shake (disabled during dreamy anime cinema, active on slam/gameplay)
+    const shakeX = (!isCine && game.screenShake > 0.2) ? Math.sin(t * 95) * game.screenShake * 0.08 : 0;
+    const shakeY = (!isCine && game.screenShake > 0.2) ? Math.cos(t * 82) * game.screenShake * 0.08 : 0;
     this.camera.position.set(this.camPos.x + shakeX, this.camPos.y + shakeY, this.camPos.z);
     this.camera.lookAt(this.camLook);
 

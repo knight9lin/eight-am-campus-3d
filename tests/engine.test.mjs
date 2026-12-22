@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { LANDMARKS, getLandmarkById, getZoneAt, isInBikeLane, resolveWorldCollision } from '../src/worldData.js';
 import { AdaptiveAIDirector } from '../src/aiDirector.js';
 import { EightAmCampusGame, getDailySeedNumber, formatCampusClock } from '../src/gameEngine.js';
+import { CinematicDirector } from '../src/cinematics.js';
 
 test('3D campus worldData resolves all 6 interactive landmarks and ejects solid building/fountain collisions', () => {
   assert.equal(LANDMARKS.length, 6);
@@ -207,4 +208,72 @@ test('Bankruptcy, Exhaustion, and Burnout end cleanly with coping debrief', () =
   assert.equal(g.status, 'lost');
   assert.match(g.lossReason, /BROKE/);
   assert.ok(g.ai.generateCopingDebrief(g).insights.length >= 3);
+});
+
+test('3D Opening Cinematic transitions cleanly from Makoto Shinkai Japanese anime fake-out to 05:30 Chinese Senior High slam and seamless 45° handoff', () => {
+  const g = new EightAmCampusGame('survival', 2026);
+  const cine = new CinematicDirector();
+  let finished = false;
+  assert.equal(cine.start('intro', g, () => { finished = true; }), true);
+  assert.deepEqual(cine.consumeAudioEvents(), ['intro_anime']);
+
+  const fAnime = cine.step(1.2, g);
+  assert.equal(fAnime.sky, 'day');
+  assert.equal(fAnime.ui.mode, 'anime');
+  assert.equal(fAnime.effects.deathStare, false);
+
+  // Advance past 4.1s reality slam (dt is clamped to 0.05s/step for 120fps safety)!
+  for (let i = 0; i < 88; i++) cine.step(0.05, g);
+  const fSlam = cine.getFrame(g);
+  assert.equal(fSlam.sky, 'morning_rush');
+  assert.equal(fSlam.ui.mode, 'slam');
+  assert.equal(fSlam.effects.deathStare, true);
+  assert.ok(cine.consumeAudioEvents().includes('intro_slam'));
+
+  // Advance to completion (10.0s)
+  for (let i = 0; i < 130; i++) cine.step(0.05, g);
+  assert.equal(cine.active, false);
+  assert.equal(finished, true);
+});
+
+test('3D Victory Ending Cinematic orbits the graduate on Yellow Shared Bike in Makoto Shinkai sunset and reveals Thank-You Credits', () => {
+  const g = new EightAmCampusGame('survival', 2026);
+  g.score = 1850;
+  g.chapter = 2;
+  const cine = new CinematicDirector();
+  assert.equal(cine.start('outro_win', g), true);
+  assert.deepEqual(cine.consumeAudioEvents(), ['outro_sunset']);
+
+  const fEarly = cine.step(1.0, g);
+  assert.equal(fEarly.sky, 'sunset');
+  assert.equal(fEarly.actor.onBike, true);
+  assert.equal(fEarly.actor.chapter, 2);
+  assert.equal(fEarly.ui.showCreditsCard, false);
+
+  for (let i = 0; i < 140; i++) cine.step(0.05, g); // t = 8.0s
+  const fCredits = cine.getFrame(g);
+  assert.equal(fCredits.ui.showCreditsCard, true);
+  assert.equal(fCredits.ui.creditsStats.score, 1850);
+  assert.equal(cine.active, true, 'Sunset credits gracefully keeps orbiting until user skips or replays');
+
+  let skipped = false;
+  cine.onFinish = (_, wasSkipped) => { skipped = wasSkipped; };
+  cine.skip();
+  assert.equal(cine.active, false);
+  assert.equal(skipped, true);
+});
+
+test('3D Defeat Epilogue runs 23:30 dorm blackout crane-up and triggers debrief callback on completion', () => {
+  const g = new EightAmCampusGame('survival', 2026);
+  const cine = new CinematicDirector();
+  let ended = false;
+  assert.equal(cine.start('outro_lose', g, () => { ended = true; }), true);
+  assert.deepEqual(cine.consumeAudioEvents(), ['outro_night']);
+  const fNight = cine.step(0.5, g);
+  assert.equal(fNight.sky, 'blackout');
+  assert.equal(fNight.effects.dormBlackout, true);
+
+  for (let i = 0; i < 130; i++) cine.step(0.05, g);
+  assert.equal(cine.active, false);
+  assert.equal(ended, true);
 });

@@ -4,6 +4,7 @@ import { LANDMARKS, WORLD_HALF, getLandmarkById } from './worldData.js';
 import { soundEngine } from './audio.js';
 import { FREE_LLM_PROVIDERS, generateLiveLlmDilemma } from './llmDirector.js';
 import { loadNemesisMemory, saveNemesisMemory, clearNemesisMemory } from './aiDirector.js';
+import { CinematicDirector } from './cinematics.js';
 
 const STORAGE_KEY = 'eight_am_campus_3d_best_v1';
 
@@ -49,6 +50,7 @@ const els = {
   modeBtns: document.querySelectorAll('[data-mode]'),
   camBtn: document.getElementById('camBtn'),
   muteBtn: document.getElementById('muteBtn'),
+  replayIntroBtn: document.getElementById('replayIntroBtn'),
   restartBtn: document.getElementById('restartBtn'),
   bikeBtn: document.getElementById('bikeBtn'),
   dashBtn: document.getElementById('dashBtn'),
@@ -59,6 +61,7 @@ const els = {
   swatBtn: document.getElementById('swatBtn'),
   startOverlay: document.getElementById('startOverlay'),
   playNowBtn: document.getElementById('playNowBtn'),
+  skipToPlayBtn: document.getElementById('skipToPlayBtn'),
   chapterOverlay: document.getElementById('chapterOverlay'),
   chapCn: document.getElementById('chapCn'),
   chapTitle: document.getElementById('chapTitle'),
@@ -79,16 +82,35 @@ const els = {
   archetypeBadge: document.getElementById('archetypeBadge'),
   debriefList: document.getElementById('debriefList'),
   playAgainBtn: document.getElementById('playAgainBtn'),
+  watchCreditsBtn: document.getElementById('watchCreditsBtn'),
   tryChaosBtn: document.getElementById('tryChaosBtn'),
+  cinemaLayer: document.getElementById('cinemaLayer'),
+  cineStamp: document.getElementById('cineStamp'),
+  cineEyebrow: document.getElementById('cineEyebrow'),
+  cineSkipBtn: document.getElementById('cineSkipBtn'),
+  cineSlamBox: document.getElementById('cineSlamBox'),
+  cineSlamClock: document.getElementById('cineSlamClock'),
+  cineSlamTitle: document.getElementById('cineSlamTitle'),
+  cineSlamSub: document.getElementById('cineSlamSub'),
+  cineCreditsBox: document.getElementById('cineCreditsBox'),
+  cineCreditsStats: document.getElementById('cineCreditsStats'),
+  cineDebriefBtn: document.getElementById('cineDebriefBtn'),
+  cineReplayBtn: document.getElementById('cineReplayBtn'),
+  cineSubs: document.getElementById('cineSubs'),
+  cineSubEn: document.getElementById('cineSubEn'),
+  cineSubCn: document.getElementById('cineSubCn'),
+  cineProgressFill: document.getElementById('cineProgressFill'),
 };
 
 const radarCtx = els.radarCanvas.getContext('2d');
 const scene3d = new CampusScene3D(els.sceneCanvas);
+const cinematic = new CinematicDirector();
 
 let currentMode = 'survival';
 let game = new EightAmCampusGame(currentMode, null, loadNemesisMemory());
 let started = false;
 let endShown = false;
+let endOutcomeHandled = false;
 let lastDilemmaId = null;
 let chapShown = false;
 let lastFrameTs = performance.now();
@@ -115,19 +137,103 @@ function esc(str) {
   return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
-function startRun(modeId = currentMode, autoStart = true, seed = null) {
+function syncCinemaOverlay(frame) {
+  if (!frame || !frame.active) {
+    document.body.classList.remove('in-cinema');
+    els.cinemaLayer.classList.add('hidden');
+    els.cineSlamBox.classList.add('hidden');
+    els.cineCreditsBox.classList.add('hidden');
+    return;
+  }
+  document.body.classList.add('in-cinema');
+  els.cinemaLayer.className = `cinema-layer mode-${frame.ui.mode}`;
+  els.cineStamp.textContent = frame.ui.stamp || '8AM 3D';
+  els.cineEyebrow.textContent = frame.ui.eyebrow || '';
+  els.cineProgressFill.style.width = `${Math.round(frame.progress * 100)}%`;
+
+  const isSlam = frame.ui.mode === 'slam';
+  els.cineSlamBox.classList.toggle('hidden', !isSlam);
+  if (isSlam) {
+    els.cineSlamClock.textContent = frame.ui.slamClock;
+    els.cineSlamTitle.textContent = frame.ui.slamTitle;
+    els.cineSlamSub.textContent = frame.ui.slamSub;
+  }
+
+  const showCredits = Boolean(frame.ui.showCreditsCard);
+  els.cineCreditsBox.classList.toggle('hidden', !showCredits);
+  if (showCredits && frame.ui.creditsStats) {
+    const st = frame.ui.creditsStats;
+    els.cineCreditsStats.textContent = `SCORE ${st.score} · $${st.wallet.toFixed(2)} (≈ ¥${Math.round(st.wallet * 7.1)}) LEFT · 🔥${st.streak}× ROLL-CALL`;
+  }
+
+  const hasSub = Boolean(frame.ui.enLine || frame.ui.cnLine);
+  els.cineSubs.classList.toggle('hidden', !hasSub || showCredits);
+  if (hasSub) {
+    els.cineSubEn.textContent = frame.ui.enLine || '';
+    els.cineSubCn.textContent = frame.ui.cnLine || '';
+  }
+}
+
+function showDebriefModal() {
+  if (!endShown) {
+    endShown = true;
+    const savedBest = saveBestScore(currentMode, game.score);
+    const prevMem = loadNemesisMemory();
+    const nextMem = game.ai.exportMemory(prevMem, game);
+    saveNemesisMemory(nextMem);
+    const debrief = game.ai.generateCopingDebrief(game);
+
+    els.endPill.textContent = game.status === 'won' ? '🏆 CAMPAIGN SURVIVED!' : 'RUN ENDED · TRY AGAIN';
+    els.endNemesisTag.textContent = `AI NEMESIS → LV.${Math.min(9, nextMem.runsPlayed + 1)}`;
+    els.endTitle.textContent = game.status === 'won'
+      ? `Score ${game.score} (Best: ${savedBest})`
+      : `Reached ${game.chapter === 1 ? 'Act I High School' : 'Act II University'} · Score ${game.score}`;
+    els.endReason.textContent = game.status === 'won'
+      ? `Cleared Senior High (高三) AND University Finals with $${game.wallet.toFixed(2)} (≈ ¥${Math.round(game.wallet * 7.1)}) left & ${game.eightAmStreak}× Roll-Call streak!`
+      : game.lossReason;
+    els.archetypeBadge.textContent = debrief.archetype;
+    els.debriefList.innerHTML = debrief.insights.map(line => `<li>${esc(line)}</li>`).join('');
+  }
+  els.endOverlay.classList.remove('hidden');
+}
+
+function playCinematic(type, onDone = null) {
+  soundEngine.unlock();
+  els.startOverlay.classList.add('hidden');
+  els.endOverlay.classList.add('hidden');
+  els.dilemmaOverlay.classList.add('hidden');
+  els.chapterOverlay.classList.add('hidden');
+  cinematic.start(type, game, (finishedType, wasSkipped) => {
+    syncCinemaOverlay(null);
+    if (typeof onDone === 'function') onDone(finishedType, wasSkipped);
+  });
+  syncCinemaOverlay(cinematic.getFrame(game));
+}
+
+function startRun(modeId = currentMode, autoStart = true, seed = null, withIntro = false) {
   currentMode = modeId;
+  cinematic.active = false;
+  cinematic.type = null;
+  syncCinemaOverlay(null);
   game = new EightAmCampusGame(modeId, seed, loadNemesisMemory());
-  started = autoStart;
+  started = withIntro ? false : autoStart;
   endShown = false;
+  endOutcomeHandled = false;
   chapShown = false;
   lastDilemmaId = null;
   els.modeBtns.forEach(b => b.classList.toggle('active', b.dataset.mode === modeId));
-  els.startOverlay.classList.toggle('hidden', autoStart);
+  els.startOverlay.classList.toggle('hidden', autoStart || withIntro);
   els.chapterOverlay.classList.add('hidden');
   els.dilemmaOverlay.classList.add('hidden');
   els.endOverlay.classList.add('hidden');
   syncHud();
+  if (withIntro) {
+    playCinematic('intro', () => {
+      started = true;
+      soundEngine.play('bell');
+      syncHud();
+    });
+  }
 }
 
 function renderSparkline(history) {
@@ -288,26 +394,13 @@ function syncOverlays() {
     els.dilemmaOverlay.classList.remove('hidden');
   }
 
-  // End-of-Run Debrief + Cross-Run Nemesis Memory Save
-  if (game.status !== 'playing' && !endShown) {
-    endShown = true;
-    const savedBest = saveBestScore(currentMode, game.score);
-    const prevMem = loadNemesisMemory();
-    const nextMem = game.ai.exportMemory(prevMem, game);
-    saveNemesisMemory(nextMem);
-    const debrief = game.ai.generateCopingDebrief(game);
-
-    els.endPill.textContent = game.status === 'won' ? '🏆 CAMPAIGN SURVIVED!' : 'RUN ENDED · TRY AGAIN';
-    els.endNemesisTag.textContent = `AI NEMESIS → LV.${Math.min(9, nextMem.runsPlayed + 1)}`;
-    els.endTitle.textContent = game.status === 'won'
-      ? `Score ${game.score} (Best: ${savedBest})`
-      : `Reached ${game.chapter === 1 ? 'Act I High School' : 'Act II University'} · Score ${game.score}`;
-    els.endReason.textContent = game.status === 'won'
-      ? `Cleared Senior High (高三) AND University Finals with $${game.wallet.toFixed(2)} (≈ ¥${Math.round(game.wallet * 7.1)}) left & ${game.eightAmStreak}× Roll-Call streak!`
-      : game.lossReason;
-    els.archetypeBadge.textContent = debrief.archetype;
-    els.debriefList.innerHTML = debrief.insights.map(line => `<li>${esc(line)}</li>`).join('');
-    els.endOverlay.classList.remove('hidden');
+  // End-of-Run 3D Ending Cinematic -> AI Behavioral Coping Debrief + Cross-Run Nemesis Memory Save
+  if (game.status !== 'playing' && !endOutcomeHandled) {
+    endOutcomeHandled = true;
+    const outroType = game.status === 'won' ? 'outro_win' : 'outro_lose';
+    playCinematic(outroType, () => {
+      showDebriefModal();
+    });
   }
 }
 
@@ -451,23 +544,37 @@ function loop(ts) {
     fpsAccum = 0;
   }
 
-  if (started && game.status === 'playing') {
+  let cineFrame = null;
+  if (cinematic.active) {
+    cineFrame = cinematic.step(dt, game);
+    for (const ev of cinematic.consumeAudioEvents()) soundEngine.play(ev);
+    syncCinemaOverlay(cineFrame);
+  } else if (started && game.status === 'playing') {
     game.step(dt);
     for (const ev of game.consumeAudioEvents()) soundEngine.play(ev);
   }
 
-  scene3d.render(game, dt);
-  renderProjectedFloaters();
-
-  if (game.screenFlash.alpha > 0.01 && game.screenFlash.color) {
-    els.screenFlash.style.background = game.screenFlash.color;
-    els.screenFlash.style.opacity = String(game.screenFlash.alpha);
+  scene3d.render(game, dt, cineFrame);
+  if (cineFrame && cineFrame.active) {
+    if (els.floaterLayer.childElementCount > 0) els.floaterLayer.innerHTML = '';
+    if (cineFrame.effects.flashAlpha > 0.01 && cineFrame.effects.flashColor) {
+      els.screenFlash.style.background = cineFrame.effects.flashColor;
+      els.screenFlash.style.opacity = String(cineFrame.effects.flashAlpha);
+    } else {
+      els.screenFlash.style.opacity = '0';
+    }
   } else {
-    els.screenFlash.style.opacity = '0';
+    renderProjectedFloaters();
+    if (game.screenFlash.alpha > 0.01 && game.screenFlash.color) {
+      els.screenFlash.style.background = game.screenFlash.color;
+      els.screenFlash.style.opacity = String(game.screenFlash.alpha);
+    } else {
+      els.screenFlash.style.opacity = '0';
+    }
   }
 
   hudSyncTimer += dt;
-  if (hudSyncTimer >= 0.1 || game.status !== 'playing' || game.activeDilemma || game.chapterTransition) {
+  if (!cinematic.active && (hudSyncTimer >= 0.1 || game.status !== 'playing' || game.activeDilemma || game.chapterTransition)) {
     hudSyncTimer = 0;
     syncHud();
   }
@@ -478,6 +585,13 @@ function loop(ts) {
 window.addEventListener('keydown', (e) => {
   if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
+
+  if (cinematic.active) {
+    if (e.code === 'Escape' || e.code === 'Enter' || e.code === 'Space') {
+      cinematic.skip();
+    }
+    return;
+  }
 
   if (game.chapterTransition) {
     if (e.code === 'Enter' || e.code === 'Space') {
@@ -518,11 +632,17 @@ window.addEventListener('keydown', (e) => {
 window.addEventListener('keyup', (e) => game.activeKeys.delete(e.code));
 
 // UI Buttons
-els.playNowBtn.addEventListener('click', () => { soundEngine.unlock(); started = true; els.startOverlay.classList.add('hidden'); syncHud(); });
+els.playNowBtn.addEventListener('click', () => startRun(currentMode, true, null, true));
+els.skipToPlayBtn.addEventListener('click', () => { soundEngine.unlock(); started = true; els.startOverlay.classList.add('hidden'); syncHud(); });
+els.replayIntroBtn.addEventListener('click', () => startRun(currentMode, true, null, true));
 els.enterCollegeBtn.addEventListener('click', () => { soundEngine.unlock(); game.dismissChapterTransition(); syncHud(); });
 els.restartBtn.addEventListener('click', () => startRun(currentMode, true));
 els.playAgainBtn.addEventListener('click', () => startRun(currentMode, true));
+els.watchCreditsBtn.addEventListener('click', () => playCinematic('outro_win', () => showDebriefModal()));
 els.tryChaosBtn.addEventListener('click', () => startRun('chaos', true));
+els.cineSkipBtn.addEventListener('click', () => cinematic.skip());
+els.cineDebriefBtn.addEventListener('click', () => cinematic.skip());
+els.cineReplayBtn.addEventListener('click', () => startRun(currentMode, true));
 els.modeBtns.forEach(btn => btn.addEventListener('click', () => startRun(btn.dataset.mode, true)));
 
 els.camBtn.addEventListener('click', () => {
@@ -576,6 +696,9 @@ els.llmTwistBtn.addEventListener('click', async () => {
 window.__CAMPUS_3D__ = {
   getGame: () => game,
   getScene: () => scene3d,
+  getCinematic: () => cinematic,
+  playCinematic,
+  skipCinematic: () => cinematic.skip(),
   startRun,
   syncHud,
   setStarted: (val) => { started = val; els.startOverlay.classList.toggle('hidden', val); },

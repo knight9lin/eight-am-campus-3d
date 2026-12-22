@@ -104,6 +104,35 @@ class SoundEngine {
         this.tone(247, 0.18, 'sawtooth', 0.07, 0.14);
         this.tone(185, 0.34, 'sawtooth', 0.07, 0.3);
         break;
+      case 'intro_anime': // Dreamy Makoto Shinkai piano arpeggio (Fmaj9 -> G6 -> Em7 -> Am9)
+        [
+          [349.23, 0.00], [440.00, 0.24], [523.25, 0.48], [659.25, 0.72], [783.99, 0.96],
+          [392.00, 1.38], [493.88, 1.62], [587.33, 1.86], [659.25, 2.10],
+          [329.63, 2.52], [493.88, 2.76], [587.33, 3.00], [783.99, 3.24],
+          [440.00, 3.58], [659.25, 3.80],
+        ].forEach(([f, d]) => this.tone(f, 0.58, 'sine', 0.062, d));
+        break;
+      case 'intro_slam': // Record scratch pitch drop + harsh 05:30 Chinese school alarm!
+        this.tone(720, 0.18, 'sawtooth', 0.10, 0.0, 95);
+        this.tone(110, 0.32, 'triangle', 0.12, 0.04, 48);
+        this.tone(1396.9, 0.11, 'square', 0.055, 0.22);
+        this.tone(1396.9, 0.11, 'square', 0.055, 0.38);
+        this.tone(1396.9, 0.14, 'square', 0.06, 0.54);
+        break;
+      case 'outro_sunset': // Warm nostalgic Makoto Shinkai sunset ending chord progression
+        [
+          [261.63, 0.00, 0.9], [329.63, 0.16, 0.85], [392.00, 0.32, 0.85], [587.33, 0.48, 0.95],
+          [246.94, 1.35, 0.9], [392.00, 1.52, 0.85], [493.88, 1.68, 0.9],  [659.25, 1.86, 1.0],
+          [220.00, 2.75, 0.9], [329.63, 2.92, 0.85], [523.25, 3.10, 0.95], [659.25, 3.28, 1.05],
+          [174.61, 4.15, 1.0], [261.63, 4.32, 0.95], [440.00, 4.50, 1.0],  [523.25, 4.72, 1.2],
+          [261.63, 5.75, 1.5], [392.00, 5.95, 1.45], [523.25, 6.15, 1.5],  [659.25, 6.38, 1.7],
+        ].forEach(([f, d, dur]) => this.tone(f, dur, 'sine', 0.058, d));
+        break;
+      case 'outro_night': // Quiet 23:30 dorm blackout nocturnal piano notes
+        [
+          [329.63, 0.0, 0.9], [293.66, 0.65, 0.9], [246.94, 1.3, 1.0], [220.0, 2.0, 1.4],
+        ].forEach(([f, d, dur]) => this.tone(f, dur, 'sine', 0.055, d));
+        break;
       default:
         break;
     }
